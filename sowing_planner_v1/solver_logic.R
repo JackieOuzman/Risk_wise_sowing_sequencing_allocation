@@ -26,13 +26,14 @@ run_sowing_model <- function(params, progress_callback = NULL) {
   # ===========================================================================
   # CALENDAR, INDEX SETS, CAPACITY
   # ===========================================================================
-  window_date <- as.Date(c(
-    "2026-04-08", "2026-04-18", "2026-04-28", "2026-05-08", "2026-05-18",
-    "2026-05-28", "2026-06-07", "2026-06-17", "2026-06-27", "2026-07-07",
-    "2026-07-17"
-  ))
-  window_week <- 1:11
-  window_days <- rep(10, 11)
+  yield_windows <- read_excel(params$yield_file_path, sheet = "Yield data long format") %>%  # NEW
+    distinct(week = `week of sowing program window`, date = as.Date(sowing_window)) %>%      # NEW
+    arrange(week)                                                                            # NEW
+  window_date <- yield_windows$date                                                          # NEW
+  window_week <- yield_windows$week                                                          # NEW
+  step_days <- median(as.numeric(diff(window_date)))                                         # NEW
+  window_days <- rep(step_days, length(window_date))                                         # NEW
+  cat("Windows:", length(window_date), "| days each:", step_days, "\n")                      # NEW
   
   sowing_calendar <- data.frame(date = window_date, week = window_week, days = window_days)
   active_calendar <- sowing_calendar[sowing_calendar$date >= params$program_start_date, ]
@@ -293,6 +294,7 @@ run_sowing_model <- function(params, progress_callback = NULL) {
     output_folder = params$output_folder,
     grain_price_table = grain_price_table,
     variable_cost_table = variable_cost_table,
-    run_description = run_description
+    run_description = run_description,
+    window_date = window_date                                                          # NEW
   ))
 }

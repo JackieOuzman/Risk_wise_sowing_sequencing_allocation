@@ -300,13 +300,21 @@ server <- function(input, output, session) {
   
  
   
+  window_dates <- reactive({                                                           # NEW
+    req(yield_file_current())                                                          # NEW
+    yield_long <- read_excel(yield_file_current(), sheet = "Yield data long format")   # NEW
+    sort(unique(as.Date(yield_long$sowing_window)))                                    # NEW
+  })                                                                                   # NEW
+  
+  observeEvent(window_dates(), {                                                       # NEW
+    dates <- window_dates()                                                            # NEW
+    updateDateInput(session, "program_start_date",                                     # NEW
+                    value = min(dates), min = min(dates), max = max(dates))            # NEW
+  })                                                                                   # NEW
+  
   output$feasibility_check <- renderText({
-    window_date <- as.Date(c(
-      "2026-04-08", "2026-04-18", "2026-04-28", "2026-05-08", "2026-05-18",
-      "2026-05-28", "2026-06-07", "2026-06-17", "2026-06-27", "2026-07-07",
-      "2026-07-17"
-    ))
-    window_days <- rep(10, 11)
+    window_date <- window_dates()                                                      # NEW
+    window_days <- rep(median(as.numeric(diff(window_date))), length(window_date))     # NEW
     
     active_days <- window_days[window_date >= input$program_start_date]
     total_capacity <- sum(input$daily_capacity_ha * active_days)

@@ -25,14 +25,19 @@ build_sowing_report <- function(result) {
   # ===========================================================================
   # PREP: SEGMENT WIDTHS, AXIS RANGE, CROP ORDER
   # ===========================================================================
+  step_days <- median(as.numeric(diff(result$window_date)))                            # NEW
+  
   all_plans <- all_plans %>%
     arrange(decile, crop, week) %>%
     group_by(decile, crop, week) %>%
     mutate(week_total = sum(value),
-           seg_start = date + 10 * (cumsum(value) - value) / week_total,
-           seg_end   = date + 10 * cumsum(value) / week_total,
+           seg_start = date + step_days * (cumsum(value) - value) / week_total,        # NEW
+           seg_end   = date + step_days * cumsum(value) / week_total,                  # NEW
            mid_date  = seg_start + (seg_end - seg_start) / 2) %>%
     ungroup()
+  
+  axis_start <- as.Date(run_summary$program_start_date[1])
+  axis_end   <- max(result$window_date) + step_days                                    # NEW
   
   axis_start <- as.Date(run_summary$program_start_date[1])
   axis_end   <- axis_start + 110
@@ -62,10 +67,10 @@ build_sowing_report <- function(result) {
              x_mid   = (x_start + x_end) / 2) %>%
       ungroup()
     
-    plot_data$week_index <- as.numeric(round((plot_data$date - axis_start) / 10)) + 1
+    plot_data$week_index <- as.numeric(round((plot_data$date - axis_start) / step_days)) + 1   # NEW
     plot_data$y_pos <- -plot_data$week_index * spacing_unit
     
-    date_seq <- seq(axis_start, axis_end, by = "10 days")
+    date_seq <- seq(axis_start, axis_end, by = step_days)                                      # NEW
     week_idx <- 1:length(date_seq)
     y_breaks <- -week_idx * spacing_unit
     y_labels <- format(date_seq, "%d %b")
@@ -171,7 +176,7 @@ build_sowing_report <- function(result) {
       filter(sown > 0) %>%
       arrange(date)
     
-    capacity_ha <- header_info$daily_capacity_ha * 10
+    capacity_ha <- header_info$daily_capacity_ha * step_days                                   # NEW
     
     cap_df <- data.frame(
       Date = format(weekly_sown$date, "%d %b"),
