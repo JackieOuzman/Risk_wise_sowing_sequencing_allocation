@@ -69,6 +69,11 @@ run_sowing_model <- function(params, progress_callback = NULL) {
   }
   
   yield_long <- read_excel(params$yield_file_path, sheet = "Yield data long format")
+  if ("sowing_rule" %in% names(yield_long)) {                                          # NEW
+    stopifnot(!is.null(params$sowing_rule))                                            # NEW
+    yield_long <- filter(yield_long, sowing_rule == params$sowing_rule)                # NEW
+    cat("Sowing rule:", params$sowing_rule, "| rows:", nrow(yield_long), "\n")         # NEW
+  }                                                                                    # NEW
   
   cat("Reading yield file:", params$yield_file_path, "\n")
   cat("Setup complete. n_crops =", n_crops, "| n_zones =", n_zones, "| n_weeks =", n_weeks, "\n")
@@ -282,7 +287,8 @@ run_sowing_model <- function(params, progress_callback = NULL) {
     "Program start date: ", as.character(params$program_start_date), "\n",
     "Optimising for: ", optimise_label, "\n",
     "Price scenario: ", params$price_scenario, "\n",
-    "Yield input file: ", basename(params$yield_file_path), "\n"
+    "Yield input file: ", basename(params$yield_file_path), "\n",                      # NEW
+    "Sowing rule: ", if ("sowing_rule" %in% names(yield_long)) params$sowing_rule else "not applicable", "\n"   # NEW
   )
   
   writeLines(run_description, file.path(params$output_folder, paste0(params$simulation_name, "_run_description.txt")))

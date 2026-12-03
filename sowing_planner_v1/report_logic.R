@@ -40,7 +40,7 @@ build_sowing_report <- function(result) {
   axis_end   <- max(result$window_date) + step_days                                    # NEW
   
   axis_start <- as.Date(run_summary$program_start_date[1])
-  axis_end   <- axis_start + 110
+  axis_end   <- max(result$window_date) + step_days                                    # NEW
   
   crop_order <- all_plans %>%
     group_by(crop) %>%

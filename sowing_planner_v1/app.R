@@ -45,7 +45,8 @@ ui <- navbarPage(
     
     h3("Files"),
     selectInput("yield_file_choice", "Yield input file",
-                choices = c("Baseline" = "EP_yld_long_format.xlsx",
+                choices = c("Baseline (weekly)" = "EP_yld_long_format_weekly.xlsx",    # NEW
+                            "Old 10-day file" = "EP_yld_long_format.xlsx",             # NEW
                             "Mock/Test scenario" = "EP_yld_long_format_MOCK.xlsx",
                             "Upload my own file..." = "custom")),
     conditionalPanel(
@@ -53,6 +54,8 @@ ui <- navbarPage(
       fileInput("yield_file_upload", "Upload yield file (.xlsx)", accept = ".xlsx")
     ),
     textOutput("yield_file_display"),
+    br(),                                                                              # NEW
+    uiOutput("sowing_rule_ui"),                                                        # NEW
     
     h3("Economics"),
     fluidRow(
@@ -393,6 +396,7 @@ server <- function(input, output, session) {
     price_scenario = input$price_scenario,
     optimise_for = input$optimise_for,
     yield_file_path = yield_file_path,
+    sowing_rule = input$sowing_rule,                                                   # NEW
     output_folder = file.path(tempdir(), input$simulation_name)
   )
   
@@ -561,9 +565,20 @@ server <- function(input, output, session) {
     }
   })
   
+  output$sowing_rule_ui <- renderUI({                                                  # NEW
+    yield_long <- read_excel(yield_file_current(), sheet = "Yield data long format")   # NEW
+    req("sowing_rule" %in% names(yield_long))                                          # NEW
+    selectInput("sowing_rule", "Sowing rule (match to the site soil type)",            # NEW
+                choices = unique(yield_long$sowing_rule))                              # NEW
+  })                                                                                   # NEW
+  
   output$yield_heatmap <- render_gt({
     req(input$heatmap_crop, yield_file_current())
     yield_long <- read_excel(yield_file_current(), sheet = "Yield data long format")
+    if ("sowing_rule" %in% names(yield_long)) {                                        # NEW
+      req(input$sowing_rule)                                                           # NEW
+      yield_long <- filter(yield_long, sowing_rule == input$sowing_rule)               # NEW
+    }                                                                                  # NEW
     
     heatmap_data <- yield_long %>%
       filter(crop == input$heatmap_crop) %>%
