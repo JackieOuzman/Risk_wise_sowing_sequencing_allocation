@@ -1,41 +1,37 @@
 library(tidyverse)
 
 # Folder holding all the report bundle zips
-bundle_dir <- "C:/Users/ouz001/working_from_home_post_Sep2022/Risk_wise_sowing_sequencing_allocation/Notes_outputs_ws_EP_Sep"
+bundle_dir <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec"   # NEW
 
 # One row per zip: filename, a clean label for plotting, and which part of
 # the workshop narrative it belongs to
+
 scenario_manifest <- tribble(
-  ~zip_file,                                                ~scenario_label,        ~group,          ~optimise_for,
-  "baseline_opt_GM_report_bundle.zip",                       "Baseline (150)",       "capacity",      "gm",
-  "baseline_opt_yld_report_bundle.zip",                      "Baseline (150)",       "capacity",      "yield",
-  "Sc2a_SowingCapacity_opt_GM_report_bundle.zip",            "High (250)",           "capacity",      "gm",
-  "Sc2a_SowingCapacity_opt_Yld_report_bundle.zip",           "High (250)",           "capacity",      "yield",
-  "Sc2b_SowingCapacity_low_opt_GM_report_bundle.zip",        "Low (50)",             "capacity",      "gm",
-  "Sc2b_SowingCapacity_low_opt_Yld_report_bundle.zip",       "Low (50)",             "capacity",      "yield",
+  ~zip_file,                       ~scenario_label,        ~group,       ~optimise_for,
+  "baseline_GM.zip",                "Baseline (150)",       "capacity",   "gm",           # NEW
+  "baseline_yld.zip",               "Baseline (150)",       "capacity",   "yield",        # NEW
+  "sc2_high_sowing_cap_GM.zip",     "High (250)",           "capacity",   "gm",           # NEW
+  "sc2_high_sowing_cap_yld.zip",    "High (250)",           "capacity",   "yield",        # NEW
+  "sc2_low_sowing_cap_GM.zip",      "Low (50)",             "capacity",   "gm",           # NEW
+  "sc2_low_sowing_cap_yld.zip",     "Low (50)",             "capacity",   "yield",        # NEW
   
-  "baseline_opt_GM_report_bundle.zip",                       "Baseline (Canola)",    "crop_mix",      "gm",
-  "baseline_opt_yld_report_bundle.zip",                      "Baseline (Canola)",    "crop_mix",      "yield",
-  "Sc3a_SwapCanola_Lentils_opt_GM_report_bundle (1).zip",    "Swap (Lentils)",       "crop_mix",      "gm",
-  "Sc3a_SwapCanola_Lentils_opt_Yld_report_bundle (1).zip",   "Swap (Lentils)",       "crop_mix",      "yield",
+  "baseline_GM.zip",                "Baseline (Canola)",    "crop_mix",   "gm",           # NEW
+  "baseline_yld.zip",               "Baseline (Canola)",    "crop_mix",   "yield",        # NEW
+  "sc3_Lentil1200_GM.zip",          "Swap (Lentils)",       "crop_mix",   "gm",           # NEW
+  "sc3_Lentil1200_yld.zip",         "Swap (Lentils)",       "crop_mix",   "yield",        # NEW
   
-  "baseline_opt_GM_report_bundle.zip",                       "Early (8 Apr)",        "timing",        "gm",
-  "baseline_opt_yld_report_bundle.zip",                      "Early (8 Apr)",        "timing",        "yield",
-  "Sc4a_Mid_start_opt_GM_report_bundle.zip",                 "Mid (18 May)",         "timing",        "gm",
-  "Sc4a_Mid_start_opt_Yld_report_bundle.zip",                "Mid (18 May)",         "timing",        "yield",
-  "Sc4b_late_OptGM_report_bundle.zip",                       "Late (27 Jun)",        "timing",        "gm",
-  "Sc4b_late_OptYld_report_bundle.zip",                      "Late (27 Jun)",        "timing",        "yield",
+  "baseline_GM.zip",                "Early (1 Mar)",        "timing",     "gm",           # NEW
+  "baseline_yld.zip",               "Early (1 Mar)",        "timing",     "yield",        # NEW
+  "sc4_mid_start_GM.zip",           "Mid (17 May)",         "timing",     "gm",           # NEW
+  "sc4_mid_start_yld.zip",          "Mid (17 May)",         "timing",     "yield",        # NEW
+  "sc4b_late_start_GM.zip",         "Late (31 May)",        "timing",     "gm",           # NEW
+  "sc4b_late_start_yld.zip",        "Late (31 May)",        "timing",     "yield",        # NEW
   
-  "Sc1b_Exclusion_W_L_opt_GM_report_bundle.zip",             "No Early wheat",       "new_crop",      "gm",
-  "Sc1b_Exclusion_W_L_opt_yld_report_bundle.zip",            "No Early wheat",       "new_crop",      "yield",
-  "Sc5a_Early_Wheat_OptGM_report_bundle.zip",                "+ Early wheat",        "new_crop",      "gm",
-  "Sc5a_Early_Wheat_OptYld_report_bundle.zip",               "+ Early wheat",        "new_crop",      "yield",
-  
-  
+  "sc1b_ExW_L_GM.zip",              "No Mowhawk",       "new_crop",   "gm",           # NEW
+  "sc1b_ExW_L_YLD.zip",             "No Mowhawk",       "new_crop",   "yield",        # NEW
+  "Sc5b_Early_Wheat_GM.zip",        "+ Mowhawk",        "new_crop",   "gm",           # NEW
+  "Sc5b_Early_Wheat_Yld.zip",       "+ Mowhawk",        "new_crop",   "yield"         # NEW
 )
-
-
-
 
 
 # Where to unzip each bundle to (one subfolder per zip)
@@ -247,7 +243,7 @@ dev.off()
 timing_data <- plot_data %>%
   filter(group == "timing", optimise_for == "gm") %>%
   mutate(scenario_label = factor(scenario_label, 
-                                 levels = c("Early (8 Apr)", "Mid (18 May)", "Late (27 Jun)")))
+                                 levels = c("Early (1 Mar)", "Mid (17 May)", "Late (31 May)")))
 
 ggplot(timing_data, aes(x = scenario_label, y = expected_gm_dollars, fill = scenario_label)) +
   geom_col(width = 0.7) +
@@ -255,7 +251,7 @@ ggplot(timing_data, aes(x = scenario_label, y = expected_gm_dollars, fill = scen
             vjust = -0.5, size = 4.0) +
   facet_wrap(~ decile, nrow = 1) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
-  scale_fill_manual(values = c("Early (8 Apr)" = "#B8D9E8", "Mid (18 May)" = "#3E8FC4", "Late (27 Jun)" = "#00304D")) +
+  scale_fill_manual(values = c("Early (1 Mar)" = "#B8D9E8", "Mid (17 May)" = "#3E8FC4", "Late (31 May)" = "#00304D")) +
   labs(x = NULL, y = "Expected GM ($M)", fill = NULL)+
        #caption = "Starting late costs 59-70% of GM \u2014 by far the biggest lever we've tested") +
   theme_minimal(base_size = 16) +
@@ -341,9 +337,8 @@ dev.off()
 library(tidyverse)
 
 week_dates <- tibble(
-  week = 1:11,
-  date_label = c("08 Apr","18 Apr","28 Apr","08 May","18 May","28 May",
-                 "07 Jun","17 Jun","27 Jun","07 Jul","17 Jul")
+  week = 1:17,                                                                   # NEW
+  date_label = format(as.Date("2026-03-01") + 7 * (0:16), "%d %b")               # NEW
 )
 
 read_plan <- function(zip_folder, scenario_name, decile = "D1-3") {
@@ -354,11 +349,11 @@ read_plan <- function(zip_folder, scenario_name, decile = "D1-3") {
 }
 
 gantt_data <- bind_rows(
-  read_plan("baseline_opt_GM_report_bundle", "Early start (8 Apr)", decile = "D4-6"),
-  read_plan("Sc4a_Mid_start_opt_GM_report_bundle", "Mid start (18 May)", decile = "D4-6"),
-  read_plan("Sc4b_late_OptGM_report_bundle", "Late start (27 Jun)", decile = "D4-6")
+  read_plan("baseline_GM", "Early start (1 Mar)", decile = "D4-6"),             # NEW
+  read_plan("sc4_mid_start_GM", "Mid start (17 May)", decile = "D4-6"),          # NEW
+  read_plan("sc4b_late_start_GM", "Late start (31 May)", decile = "D4-6")        # NEW
 ) %>%
-  mutate(scenario = factor(scenario, levels = c("Early start (8 Apr)", "Mid start (18 May)", "Late start (27 Jun)")),
+  mutate(scenario = factor(scenario, levels = c("Early start (1 Mar)", "Mid start (17 May)", "Late start (31 May)")),
          crop = factor(crop, levels = c("Lentils", "Canola", "Barley", "Wheat")),
          zone = factor(zone, levels = c("Green", "Amber", "Red")),
          crop_num = as.numeric(crop)) %>%
@@ -377,7 +372,7 @@ ggplot(gantt_data) +
             size = 4.5, fontface = "bold", color = "white") +
   facet_wrap(~ scenario, ncol = 1) +
   scale_x_continuous(breaks = week_dates$week, labels = week_dates$date_label,
-                     limits = c(1, 12), expand = c(0, 0)) +
+                     limits = c(1, 18), expand = c(0, 0)) +
   scale_y_continuous(breaks = 1:4, labels = levels(gantt_data$crop), limits = c(0.5, 4.5)) +
   scale_fill_manual(values = c("Green" = "#639922", "Amber" = "#FFC107", "Red" = "#A32D2D")) +
   labs(x = NULL, y = NULL, fill = "Zone") +
@@ -393,33 +388,13 @@ ggsave(file.path(bundle_dir, "table_timing_gantt_compact decile 4-6.png"), width
 
 
 ###############################################################################
-## Early wheat
+## Mowhawk
 
-scenario_manifest_new_crop <- tribble(
-  ~zip_file,                                                ~scenario_label,     ~group,      ~optimise_for,
-  "baseline_opt_GM_report_bundle.zip",                       "Baseline (Wheat)",  "new_crop",  "gm",
-  "baseline_opt_yld_report_bundle.zip",                      "Baseline (Wheat)",  "new_crop",  "yield",
-  "Sc5b_Early_Wheat_NoEx_OptGM_report_bundle.zip",           "+ Early wheat",     "new_crop",  "gm",
-  "Sc5b_Early_Wheat_NoEx_OptYld_report_bundle.zip",          "+ Early wheat",     "new_crop",  "yield"
-)
 
-scenario_manifest <- scenario_manifest %>% 
-  filter(group != "new_crop") %>%  # drop the old Sc1b-based new_crop rows
-  bind_rows(scenario_manifest_new_crop)
-
-# Re-run to pick up the new bundle
-unique_bundles <- unique(scenario_manifest$zip_file)
-run_data <- map_dfr(unique_bundles, read_run_summary)
-plot_data <- scenario_manifest %>%
-  left_join(run_data, by = c("zip_file", "optimise_for")) %>%
-  mutate(decile = factor(decile, levels = c("D1-3", "D4-6", "D7-9")))
-
-# Sanity check - should be zero rows
-plot_data %>% filter(is.na(expected_gm_dollars))
 
 new_crop_data <- plot_data %>%
   filter(group == "new_crop", optimise_for == "gm") %>%
-  mutate(scenario_label = factor(scenario_label, levels = c("Baseline (Wheat)", "+ Early wheat")))
+  mutate(scenario_label = factor(scenario_label, levels = c("No Mowhawk", "+ Mowhawk")))
 
 ggplot(new_crop_data, aes(x = scenario_label, y = expected_gm_dollars, fill = scenario_label)) +
   geom_col(width = 0.6) +
@@ -427,7 +402,7 @@ ggplot(new_crop_data, aes(x = scenario_label, y = expected_gm_dollars, fill = sc
             vjust = -0.5, size = 4.5) +
   facet_wrap(~ decile, nrow = 1) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.15))) +
-  scale_fill_manual(values = c("Baseline (Wheat)" = "#3E8FC4", "+ Early wheat" = "#00304D")) +
+  scale_fill_manual(values = c("No Mowhawk" = "#3E8FC4", "+ Mowhawk" = "#00304D")) +
   labs(x = NULL, y = "Expected GM ($M)", fill = NULL) +
   theme_minimal(base_size = 18) +
   theme(legend.position = "none",
@@ -442,8 +417,8 @@ ggsave(file.path(bundle_dir, "plot_04_new_crop.png"), width = 10, height = 5.5, 
 gain_data <- new_crop_data %>%
   select(decile, scenario_label, expected_gm_dollars) %>%
   pivot_wider(names_from = scenario_label, values_from = expected_gm_dollars) %>%
-  mutate(gain_dollars = `+ Early wheat` - `Baseline (Wheat)`,
-         gain_pct = gain_dollars / `Baseline (Wheat)` * 100)
+  mutate(gain_dollars = `+ Mowhawk` - `No Mowhawk`,
+         gain_pct = gain_dollars / `No Mowhawk` * 100)
 
 ggplot(gain_data, aes(x = decile, y = gain_dollars, fill = decile)) +
   geom_col(width = 0.6) +
@@ -452,7 +427,7 @@ ggplot(gain_data, aes(x = decile, y = gain_dollars, fill = decile)) +
             vjust = -0.3, size = 5, fontface = "bold") +
   scale_y_continuous(expand = expansion(mult = c(0, 0.25))) +
   scale_fill_manual(values = c("D1-3" = "#B8D9E8", "D4-6" = "#3E8FC4", "D7-9" = "#00304D")) +
-  labs(x = NULL, y = "GM gain from adding Early wheat ($)") +
+  labs(x = NULL, y = "GM gain from adding Mowhawk ($)") +
   theme_minimal(base_size = 18) +
   theme(legend.position = "none",
         panel.grid.major.x = element_blank(), panel.grid.minor.y = element_blank(),
@@ -470,11 +445,11 @@ read_plan_new_crop <- function(zip_folder, scenario_name, decile = "D1-3") {
 }
 
 gantt_new_crop <- bind_rows(
-  read_plan_new_crop("baseline_opt_GM_report_bundle", "Baseline (Wheat only)", decile = "D4-6"),
-  read_plan_new_crop("Sc5b_Early_Wheat_NoEx_OptGM_report_bundle", "+ Early wheat", decile = "D4-6")
+  read_plan_new_crop("sc1b_ExW_L_GM", "No Mowhawk", decile = "D4-6"),           # NEW
+  read_plan_new_crop("Sc5b_Early_Wheat_GM", "+ Mowhawk", decile = "D4-6")        # NEW
 ) %>%
-  mutate(scenario = factor(scenario, levels = c("Baseline (Wheat only)", "+ Early wheat")),
-         crop = factor(crop, levels = c("Lentils", "Canola", "Barley", "Early wheat", "Wheat")),
+  mutate(scenario = factor(scenario, levels = c("No Mowhawk", "+ Mowhawk")),
+         crop = factor(crop, levels = c("Lentils", "Canola", "Barley", "Mowhawk", "Wheat")),   # NEW
          zone = factor(zone, levels = c("Green", "Amber", "Red")),
          crop_num = as.numeric(crop)) %>%
   group_by(scenario, crop, week) %>%
@@ -492,7 +467,7 @@ ggplot(gantt_new_crop) +
             size = 4.5, fontface = "bold", color = "white") +
   facet_wrap(~ scenario, ncol = 1) +
   scale_x_continuous(breaks = week_dates$week, labels = week_dates$date_label,
-                     limits = c(1, 12), expand = c(0, 0)) +
+                     limits = c(1, 18), expand = c(0, 0)) +
   scale_y_continuous(breaks = 1:5, labels = levels(gantt_new_crop$crop), limits = c(0.5, 5.5)) +
   scale_fill_manual(values = c("Green" = "#639922", "Amber" = "#FFC107", "Red" = "#A32D2D")) +
   labs(x = NULL, y = NULL, fill = "Zone") +
@@ -510,9 +485,9 @@ ggsave(file.path(bundle_dir, "table_new_crop_gantt Decile 4-6.png"), width = 13,
 library(tidyverse)
 library(readxl)
 
-yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v1/EP_yld_long_format.xlsx"
+yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v2_2026-12-03/EP_yld_long_format_weekly.xlsx"
 
-yield_long <- read_excel(yield_file, sheet = "Yield data long format")
+yield_long <- read_excel(yield_file, sheet = "Yield data long format") %>% filter(sowing_rule == "Fixed 15 mm")   # NEW %>% filter(sowing_rule == "Fixed 15 mm")   # NEW
 
 
 
@@ -542,11 +517,11 @@ ggsave(file.path(bundle_dir, "plot_wheat_comparison_heatmap.png"), width = 14, h
 wheat_compare_data <- tibble(
   Decile = c("D1-3", "D4-6", "D7-9"),
   Wheat = c(2.6306, 3.4284, 4.1406),
-  `Early wheat` = c(1.9745, 2.6590, 3.9195)
+  `Mowhawk` = c(1.9745, 2.6590, 3.9195)
 ) %>%
   pivot_longer(-Decile, names_to = "crop", values_to = "yield") %>%
   mutate(Decile = factor(Decile, levels = c("D7-9", "D4-6", "D1-3")),
-         crop = factor(crop, levels = c("Wheat", "Early wheat")))
+         crop = factor(crop, levels = c("Wheat", "Mowhawk")))
 
 
 
@@ -570,12 +545,12 @@ ggsave(file.path(bundle_dir, "plot_wheat_comparison_compact.png"), width = 7, he
 library(tidyverse)
 library(readxl)
 
-yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v1/EP_yld_long_format.xlsx"
-yield_long <- read_excel(yield_file, sheet = "Yield data long format")
+yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v2_2026-12-03/EP_yld_long_format_weekly.xlsx"
+yield_long <- read_excel(yield_file, sheet = "Yield data long format") %>% filter(sowing_rule == "Fixed 15 mm")   # NEW %>% filter(sowing_rule == "Fixed 15 mm")   # NEW %>% filter(sowing_rule == "Fixed 15 mm")   # NEW
 
 heatmap_data <- yield_long %>%
-  filter(crop %in% c("Wheat", "Early wheat")) %>%
-  mutate(crop = factor(crop, levels = c("Wheat", "Early wheat")),
+  filter(crop %in% c("Wheat", "Mowhawk")) %>%
+  mutate(crop = factor(crop, levels = c("Wheat", "Mowhawk")),
          frost_zone = factor(frost_zone, levels = c("Green", "Amber", "Red")),
          decile_band = factor(decile_band, levels = c("D1-3", "D4-6", "D7-9")),
          row_label = paste(decile_band, frost_zone, sep = " - "),
@@ -589,16 +564,16 @@ row_order <- heatmap_data %>%
   pull(row_label)
 heatmap_data <- heatmap_data %>% mutate(row_label = factor(row_label, levels = rev(row_order)))
 
-# --- Bold flag: Early wheat higher than Wheat, same date/decile/zone ---
+# --- Bold flag: Mowhawk higher than Wheat, same date/decile/zone ---
 wide_compare <- heatmap_data %>%
   select(decile_band, frost_zone, week_label, crop, yield_t_per_ha) %>%
   pivot_wider(names_from = crop, values_from = yield_t_per_ha) %>%
-  mutate(early_wheat_higher = `Early wheat` > Wheat)
+  mutate(early_wheat_higher = `Mowhawk` > Wheat)
 
 heatmap_data <- heatmap_data %>%
   left_join(wide_compare %>% select(decile_band, frost_zone, week_label, early_wheat_higher),
             by = c("decile_band", "frost_zone", "week_label")) %>%
-  mutate(is_bold = crop == "Early wheat" & early_wheat_higher,
+  mutate(is_bold = crop == "Mowhawk" & early_wheat_higher,
          fontface_lab = if_else(is_bold, "bold", "plain"))
 
 # --- Selected-cell lookup, built from the actual sowing plans ---
@@ -611,18 +586,18 @@ selections <- tribble(
   "Wheat", "Baseline", "D4-6", "Amber", 2,
   "Wheat", "Baseline", "D7-9", "Green", 3,
   "Wheat", "Baseline", "D7-9", "Amber", 3,
-  "Wheat", "+Early wheat", "D1-3", "Green", 3,
-  "Wheat", "+Early wheat", "D4-6", "Green", 2,
-  "Wheat", "+Early wheat", "D7-9", "Green", 3,
-  "Wheat", "+Early wheat", "D7-9", "Amber", 3,
-  "Early wheat", "+Early wheat", "D1-3", "Amber", 4,
-  "Early wheat", "+Early wheat", "D4-6", "Amber", 4,
-  "Early wheat", "+Early wheat", "D7-9", "Amber", 4
+  "Wheat", "+Mowhawk", "D1-3", "Green", 3,
+  "Wheat", "+Mowhawk", "D4-6", "Green", 2,
+  "Wheat", "+Mowhawk", "D7-9", "Green", 3,
+  "Wheat", "+Mowhawk", "D7-9", "Amber", 3,
+  "Mowhawk", "+Mowhawk", "D1-3", "Amber", 4,
+  "Mowhawk", "+Mowhawk", "D4-6", "Amber", 4,
+  "Mowhawk", "+Mowhawk", "D7-9", "Amber", 4
 ) %>%
   left_join(heatmap_data %>% distinct(decile_band, frost_zone, row_label), by = c("decile_band", "frost_zone")) %>%
   left_join(heatmap_data %>% distinct(`week of sowing program window`, week_label) %>%
               rename(week_num = `week of sowing program window`), by = "week_num") %>%
-  mutate(crop = factor(crop, levels = c("Wheat", "Early wheat")))
+  mutate(crop = factor(crop, levels = c("Wheat", "Mowhawk")))
 
 ggplot(heatmap_data, aes(x = week_label, y = row_label, fill = yield_t_per_ha)) +
   geom_tile(color = "white", linewidth = 0.8) +
@@ -630,7 +605,7 @@ ggplot(heatmap_data, aes(x = week_label, y = row_label, fill = yield_t_per_ha)) 
   geom_tile(data = filter(selections, scenario == "Baseline"),
             aes(x = week_label, y = row_label), inherit.aes = FALSE,
             fill = NA, color = "#0C447C", linewidth = 1.4) +
-  geom_tile(data = filter(selections, scenario == "+Early wheat"),
+  geom_tile(data = filter(selections, scenario == "+Mowhawk"),
             aes(x = week_label, y = row_label), inherit.aes = FALSE,
             fill = NA, color = "black", linetype = "dashed", linewidth = 1.4) +
   facet_wrap(~ crop, ncol = 2) +
@@ -650,9 +625,8 @@ ggsave(file.path(bundle_dir, "plot_wheat_comparison_heatmap_annotated.png"), wid
 library(tidyverse)
 library(readxl)
 
-yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v1/EP_yld_long_format.xlsx"
-yield_long <- read_excel(yield_file, sheet = "Yield data long format")
-
+yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v2_2026-12-03/EP_yld_long_format_weekly.xlsx"
+yield_long <- read_excel(yield_file, sheet = "Yield data long format") %>% filter(sowing_rule == "Fixed 15 mm")   # NEW %>% filter(sowing_rule == "Fixed 15 mm")   # NEW %>% filter(sowing_rule == "Fixed 15 mm")   # NEW
 
 week_dates <- tibble(
   `week of sowing program window` = 1:11,
@@ -669,7 +643,7 @@ ggplot(line_data, aes(x = `week of sowing program window`, y = yield_t_per_ha, c
   facet_grid(frost_zone ~ decile_band) +
   scale_x_continuous(breaks = week_dates$`week of sowing program window`,
                      labels = week_dates$date_label) +
-  scale_color_manual(values = c("Wheat" = "#378ADD", "Early wheat" = "#00304D")) +
+  scale_color_manual(values = c("Wheat" = "#378ADD", "Mowhawk" = "#00304D")) +
   labs(x = NULL, y = "Yield (t/ha)", color = "Crop") +
   theme_minimal(base_size = 20) +
   theme(strip.text = element_text(face = "bold", size = 20),
@@ -692,7 +666,7 @@ ggplot(red_only, aes(x = `week of sowing program window`, y = yield_t_per_ha, co
   facet_wrap(~ decile_band, nrow = 1) +
   scale_x_continuous(breaks = week_dates$`week of sowing program window`,
                      labels = week_dates$date_label) +
-  scale_color_manual(values = c("Wheat" = "#378ADD", "Early wheat" = "#00304D")) +
+  scale_color_manual(values = c("Wheat" = "#378ADD", "Mowhawk" = "#00304D")) +
   labs(x = NULL, y = "Yield (t/ha)", color = "Crop") +
   theme_minimal(base_size = 22) +
   theme(strip.text = element_text(face = "bold", size = 24),
@@ -770,7 +744,7 @@ ggplot(gantt_redzone) +
   geom_text(aes(x = (xmin + xmax) / 2, y = crop_num, label = value),
             size = 5, fontface = "bold", color = "white") +
   scale_x_continuous(breaks = week_dates$week, labels = week_dates$date_label,
-                     limits = c(1, 12), expand = c(0, 0)) +
+                     limits = c(1, 18), expand = c(0, 0)) +
   scale_y_continuous(breaks = 1:4, labels = levels(gantt_redzone$crop), limits = c(0.5, 4.5)) +
   scale_fill_manual(values = c("Green" = "#639922", "Amber" = "#FFC107", "Red" = "#A32D2D")) +
   labs(x = NULL, y = NULL, fill = "Zone") +
@@ -795,8 +769,8 @@ library(gt)
 library(readxl)
 library(scales)
 
-yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v1/EP_yld_long_format.xlsx"
-yield_long <- read_excel(yield_file, sheet = "Yield data long format")
+yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v2_2026-12-03/EP_yld_long_format_weekly.xlsx"
+yield_long <- read_excel(yield_file, sheet = "Yield data long format") %>% filter(sowing_rule == "Fixed 15 mm")   # NEW %>% filter(sowing_rule == "Fixed 15 mm")   # NEW
 
 price <- c(Wheat = 315, Barley = 285, Canola = 700, Lentils = 650)
 vc_d46 <- c(Wheat = 392, Barley = 339, Canola = 418, Lentils = 267)
@@ -916,7 +890,7 @@ ggplot(gantt_green_zone) +
             size = 4.5, fontface = "bold", color = "white") +
   facet_wrap(~ scenario, ncol = 1) +
   scale_x_continuous(breaks = week_dates$`week of sowing program window`, labels = week_dates$date_label,
-                     limits = c(1, 12), expand = c(0, 0)) +
+                     limits = c(1, 18), expand = c(0, 0)) +
   scale_y_continuous(breaks = 1:4, labels = levels(gantt_green_zone$crop), limits = c(0.5, 4.5)) +
   scale_fill_manual(values = c("Green" = "#639922", "Amber" = "#FFC107", "Red" = "#A32D2D")) +
   labs(x = NULL, y = NULL, fill = "Zone") +
