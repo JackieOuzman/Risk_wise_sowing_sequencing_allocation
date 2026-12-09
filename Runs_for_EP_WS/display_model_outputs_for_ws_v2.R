@@ -152,7 +152,7 @@ manifest <- tribble(
   "crop_mix",    "Swap (Lentils)",                        "sc3_Lentil1200_GM.zip",     "sc3_Lentil1200_yld.zip",
 
   "timing",      "Early (1 Mar)",                         "baseline_GM.zip",           "baseline_yld.zip",
-  "timing",      "Mid (17 May)",                          "sc4_mid_start_GM.zip",      "sc4_mid_start_yld.zip",
+  "timing",      "Mid (12 Apr)",                          "sc4_mid_start_12Apr_GM.zip", "sc4_mid_start_12Apr_Yld.zip",   # NEW
   "timing",      "Late (31 May)",                         "sc4b_late_start_GM.zip",    "sc4b_late_start_yld.zip",
 
   "mowhawk",     "No Mowhawk",                            "sc1b_ExW_L_GM.zip",         "sc1b_ExW_L_YLD.zip",
@@ -231,8 +231,8 @@ bar_chart(timing_data, "gm",    "plot_03a_timing_bar_GM.png",    legend = "botto
 bar_chart(timing_data, "yield", "plot_03a_timing_bar_yield.png", legend = "bottom", show_x = FALSE)
 
 # --- what drives it: the sowing plans, decile 4-6 ---------------------------------
-plan_gantt(tibble(zip_file = c("baseline_GM.zip", "sc4_mid_start_GM.zip", "sc4b_late_start_GM.zip"),
-                  label    = c("Early start (1 Mar)", "Mid start (17 May)", "Late start (31 May)")),
+plan_gantt(tibble(zip_file = c("baseline_GM.zip", "sc4_mid_start_12Apr_GM.zip", "sc4b_late_start_GM.zip"),   # NEW
+                  label    = c("Early start (1 Mar)", "Mid start (12 Apr)", "Late start (31 May)")),         # NEW
            decile = "D4-6", crops = c("Lentils", "Canola", "Barley", "Wheat"),
            file = "table_timing_gantt_D46.png", height = 9)
 
