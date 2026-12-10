@@ -5,8 +5,8 @@ library(ggplot2)
 
 
 # ---- Paths (NEW) ----
-yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v1/EP_yld_long_format_weekly.xlsx"
-out_dir    <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec/charts_v2"
+yield_file <- "A:/work/RiskWise/early_sowing/Tool/sowing_planner_v1/EP_yld_long_format_weekly.xlsx"
+out_dir    <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec/charts_v2"
 
 wm <- read_excel(yield_file) %>%
   filter(sowing_rule == "Fixed 15 mm",

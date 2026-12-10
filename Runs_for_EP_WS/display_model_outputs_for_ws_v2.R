@@ -16,8 +16,8 @@
 library(tidyverse)
 library(readxl)
 
-bundle_dir <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec"
-yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v2_2026-12-03/EP_yld_long_format_weekly.xlsx"
+bundle_dir <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec"
+yield_file <- "A:/work/RiskWise/early_sowing/Tool/sowing_planner_v2_2026-12-03/EP_yld_long_format_weekly.xlsx"
 
 unzip_dir <- file.path(bundle_dir, "unzipped")
 out_dir   <- file.path(bundle_dir, "charts_v2")

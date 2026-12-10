@@ -3,7 +3,7 @@
 library(tidyverse)
 
 # ---- SECTION 1 - SETTINGS (edit the two zip names for the all-green runs) ----
-bundle_dir <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec"
+bundle_dir <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec"
 out_dir    <- file.path(bundle_dir, "charts_v2")
 unzip_dir  <- file.path(bundle_dir, "unzipped")
 dir.create(unzip_dir, showWarnings = FALSE)
@@ -11,8 +11,8 @@ dir.create(out_dir,   showWarnings = FALSE)
 
 base_gm   <- "baseline_GM.zip"
 base_yld  <- "baseline_yld.zip"
-green_gm  <- "All_green_GM.zip"      # EDIT to your zip name
-green_yld <- "All_green_yld.zip"     # EDIT to your zip name
+green_gm  <- "sc7_Green_baseline_io_GM.zip"    # NEW
+green_yld <- "sc7_Green_baseline_io_yld.zip"   # NEW
 
 lab_base  <- "Baseline (50/30/20)"
 lab_green <- "All-Green (100/0/0)"

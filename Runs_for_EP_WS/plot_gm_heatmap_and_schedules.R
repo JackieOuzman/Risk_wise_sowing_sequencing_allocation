@@ -4,9 +4,9 @@ library(tidyverse)
 library(readxl)
 
 # ---- SECTION 1 - SETTINGS (edit the paths) ----
-yield_file <- "D:/work/RiskWise/early_sowing/Tool/sowing_planner_v1/EP_yld_long_format_weekly.xlsx"
-zip_dir    <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec"   # NEW
-out_dir    <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec/charts_v2"   # NEW
+yield_file <- "A:/work/RiskWise/early_sowing/Tool/sowing_planner_v1/EP_yld_long_format_weekly.xlsx"
+zip_dir    <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec"   # NEW
+out_dir    <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec/charts_v2"   # NEW
 
 early_zip  <- "baseline_GM.zip"
 late_zip   <- "sc4b_late_start_GM.zip"
