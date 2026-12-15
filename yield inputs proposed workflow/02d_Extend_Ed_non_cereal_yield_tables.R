@@ -26,7 +26,7 @@
 library(tidyverse)
 
 # ---- 0. Settings ------------------------------------------------------------
-out_dir  <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+out_dir  <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
 in_file  <- "Yield_by_emergence_date_Kenton_and_Ed.csv"
 kenton_extended_file <- "Yield_by_emergence_date_extended.csv"
 out_file_ed  <- "Yield_by_emergence_date_extended_Ed.csv"

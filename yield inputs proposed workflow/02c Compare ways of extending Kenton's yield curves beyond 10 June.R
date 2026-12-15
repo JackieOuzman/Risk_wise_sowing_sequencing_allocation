@@ -1,6 +1,6 @@
 # =============================================================================
 # Sowing optimiser: yield inputs, no-frost stage
-# Script 02c: Compare ways of extending Kenton's yield curves beyond 10 June
+# Script 02c: Compare ways of extending Kenton's yield curves beyond 20 June   # NEW: revised table ends 20 Jun
 # Author: Jackie Ouzman        Started: 2026-11-02
 #
 # PURPOSE
@@ -16,7 +16,7 @@
 library(tidyverse)
 
 # ---- 0. Settings ------------------------------------------------------------
-out_dir  <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+out_dir  <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
 in_file  <- "Yield_by_emergence_date_Kenton_and_Ed.csv"
 
 extend_to       <- as.Date("2026-08-31")      # placeholder year 2026, as in the yield tables
@@ -103,7 +103,7 @@ p_cmp <- ggplot() +
   scale_linetype_manual(values = c("fitted to the table" = "dotted", "extension" = "solid"), name = NULL) +
   scale_x_date(date_breaks = "1 month", date_labels = "%b") +
   facet_grid(season_type ~ crop_or_cultivar) +
-  labs(title = "Ways of extending Kenton's yield curves beyond 10 June",
+  labs(title = "Ways of extending Kenton's yield curves beyond 20 June",   # NEW
        subtitle = paste0("Black dots = Kenton's table (original yields, before any uplift). Solid = extension to ", format(extend_to, "%d %b"),
                          ". Dotted = the fitted curve over the table.\nEach extension is shifted to start at Kenton's last table value."),
        x = "Emergence date", y = "Yield (t/ha)") +
@@ -118,3 +118,5 @@ ggsave(file.path(out_dir, "Yield_extension_methods_compared.png"), p_cmp,
 
 write_csv(tab_4a, file.path(out_dir, "Table_4a_extension_methods_yield.csv"))
 write_csv(tab_4b, file.path(out_dir, "Table_4b_extension_methods_fit.csv"))
+
+
