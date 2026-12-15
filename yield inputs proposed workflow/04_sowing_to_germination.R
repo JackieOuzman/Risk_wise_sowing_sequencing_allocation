@@ -39,8 +39,8 @@
 library(tidyverse)
 
 # ---- 0. Settings ------------------------------------------------------------
-met_path <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow/LOCK_18046.sim"
-out_dir  <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+met_path <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow/LOCK_18046.sim"
+out_dir  <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
 
 years <- 1997:2025                                                  # A7  (changed from 2016:2025)
 yr_tag <- paste0(min(years), "_", max(years))                       # changed: used in the saved file name                                                 # A7
@@ -210,10 +210,9 @@ write_csv(germ_by_sow, file.path(out_dir, "Sowing_to_germination_summary_by_sowi
 # ---- 6. Simple illustration: one rule, one year -------------------------------
 # Daily rain, the 5-day rolling rain total and the trigger, with the germination date
 # for a few example sowing dates. Edit the settings to look at other cases.
-ill_rule <- "Fixed 15 mm"
+ill_rule <- "Light soil"                                              # NEW
 ill_year <- 2016
-ill_sow  <- c("03-20", "04-15", "05-01", "05-15", "06-15", "07-01")   # example sowing dates (month-day)
-
+ill_sow  <- c("04-01", "04-15", "05-01", "05-15", "06-01", "06-15")   # NEW: example dates inside the 1 Apr to 15 Jun program
 # x axis: the sowing window (1 Mar-1 Jul) plus a week either side
 ill_start <- as.Date(paste0(ill_year, "-03-13"))
 ill_end   <- as.Date(paste0(ill_year, "-07-24"))
@@ -227,15 +226,16 @@ ill_germ <- germination %>%
                                 paste0("germinates ", format(germination_date, "%d %b"),
                                        " (", days_sow_to_germ, " days)"))))
 
-ill_trigger <- ill_germ$trigger_mm[1]
-ill_daily   <- met_roll %>% filter(date >= ill_start, date <= ill_end)
+ill_daily      <- met_roll %>% filter(date >= ill_start, date <= ill_end)
+ill_trig_line  <- tibble(date = ill_daily$date, trigger = get_trigger(ill_daily$date, ill_rule))   # NEW: trigger for each day, it steps down
+ill_trig_label <- paste0("Trigger (", ill_rule, "): ", paste(unique(ill_trig_line$trigger), collapse = " > "), " mm in 5 days")   # NEW
 
 p_ill <- ggplot() +
   geom_col(data = ill_daily, aes(date, rain), fill = "#5598e7", width = 0.9) +
   geom_line(data = ill_daily, aes(date, rain_5d_all), colour = "#184f95", linewidth = 0.9) +
-  geom_hline(yintercept = ill_trigger, colour = "#c77c00", linetype = "dashed", linewidth = 0.8) +
-  annotate("text", x = ill_end, y = ill_trigger, hjust = 1, vjust = -0.6, size = 3,
-           colour = "#c77c00", label = paste0("Trigger: ", ill_trigger, " mm in 5 days")) +
+  geom_step(data = ill_trig_line, aes(date, trigger), colour = "#c77c00", linetype = "dashed", linewidth = 0.8) +   # NEW
+  annotate("text", x = ill_end, y = max(ill_trig_line$trigger), hjust = 1, vjust = -0.6, size = 3,
+           colour = "#c77c00", label = ill_trig_label) +   # NEW
   geom_vline(data = ill_germ %>% filter(!is.na(germination_date)) %>% distinct(germination_date),
              aes(xintercept = germination_date), colour = "#c77c00", linetype = "dotted") +
   geom_segment(data = ill_germ, aes(x = sow_date, xend = germination_date, y = row_y, yend = row_y),
@@ -272,7 +272,7 @@ ggsave(file.path(out_dir, paste0("Germination_trigger_illustration_", ill_year, 
 # dark blue line = 5-day rolling total, grey dashed line = trigger, dots = germination
 # events (days on which at least one sowing date in the window germinates). Bigger dot =
 # more sowing dates germinate on that day; only the bigger events are labelled with a date.
-plot_rule      <- "Fixed 15 mm"   # one trigger line only, so keep the fixed rule here
+plot_rule      <- "Light soil"    # NEW: the trigger line now steps down with the date, so soil rules work here
 #plot_years     <- 2016:2020       # 5 years at a time (wider panels), then 2021:2025. Use 2016 alone for one large panel
 plot_years     <- 2021:2025       # 5 years at a time (wider panels), then 2021:2025. Use 2016 alone for one large panel
 ev_start       <- "03-01"         # calendar window shown (month-day)
@@ -281,8 +281,9 @@ ev_show_labels <- TRUE            # FALSE hides the event dates
 ev_label_min   <- 5               # only label events that germinate at least this many sowing dates
 ev_ncol        <- 1               # panels per row (1 = wide panels)
 
-ev_trigger <- germination %>% filter(rule == plot_rule) %>% pull(trigger_mm) %>% unique()
-stopifnot(length(ev_trigger) == 1)          # the soil rules change with sowing date, so no single line
+ev_trig_line <- tibble(plot_date = seq(as.Date(paste0("2026-", ev_start)), as.Date(paste0("2026-", ev_end)), by = "1 day")) %>%   # NEW
+  mutate(trigger = get_trigger(plot_date, plot_rule))
+ev_trigger <- max(ev_trig_line$trigger)     # NEW: highest trigger, used only to place the label
 
 # daily rain and rolling total, put on a common 2026 placeholder year so years sit on the same axis
 ev_daily <- met_roll %>%
@@ -305,12 +306,12 @@ message(nrow(ev_all) - nrow(ev_events), " germination events fall outside the pl
 
 ev_one      <- length(plot_years) == 1
 ev_trig_lab <- tibble(year = plot_years[1], plot_date = as.Date("2026-03-02"),
-                      label = paste0("Trigger: ", ev_trigger, " mm in 5 days"))
+                      label = paste0("Trigger (", plot_rule, "): ", paste(unique(ev_trig_line$trigger), collapse = " > "), " mm in 5 days"))   # NEW
 
 p_events <- ggplot() +
   geom_col(data = ev_daily, aes(plot_date, rain), fill = "#5598e7", alpha = 0.75, width = 0.9) +
   geom_line(data = ev_daily, aes(plot_date, rain_5d_all), colour = "#184f95", linewidth = 0.5) +
-  geom_hline(yintercept = ev_trigger, colour = "grey55", linetype = "dashed", linewidth = 0.6) +
+  geom_step(data = ev_trig_line, aes(plot_date, trigger), colour = "grey55", linetype = "dashed", linewidth = 0.6) +   # NEW
   geom_text(data = ev_trig_lab, aes(plot_date, ev_trigger, label = label),
             hjust = 0, vjust = -0.6, size = 2.8, colour = "grey40") +
   geom_segment(data = ev_events, aes(x = plot_date, xend = plot_date, y = 0, yend = total_5d),
@@ -354,7 +355,9 @@ ggsave(file.path(out_dir, paste0("Germination_events_", str_replace_all(plot_rul
 # Reading a panel: pick a sowing date on the bottom axis, go up to the line, read across
 # to the date it germinates. Dotted line = germinates on the day of sowing.
 # Flat stretches = a run of sowing dates that all wait for the same rain event (the break).
-sum_rule <- "Fixed 15 mm"          # change to "Heavy soil", "Medium soil" or "Light soil" to compare
+#sum_rule <- "Fixed 15 mm"          # change to "Heavy soil", "Medium soil" or "Light soil" to compare
+sum_rule <- "Light soil"          # NEW: Medium soil is the default now. Change to "Light soil", "Heavy soil" or "Fixed 15 mm" to compare
+
 
 plot_germ <- germination %>%
   filter(rule == sum_rule) %>%
