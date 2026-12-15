@@ -26,7 +26,7 @@
 library(tidyverse)
 
 # ---- 0. Settings ------------------------------------------------------------
-out_dir  <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+out_dir  <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
 in_file  <- "Yield_by_emergence_date_Kenton_and_Ed.csv"
 out_file <- "Yield_by_emergence_date_extended.csv"
 
@@ -40,10 +40,10 @@ plot_cultivars   <- c("Bigfoot", "Shotgun", "Mowhawk")   # changed: the cultivar
 
 uplift_pattern   <- "^Kenton"
 uplift_cultivars <- c("Shotgun", "Mowhawk")   # the wheat columns that get the uplift
-wheat_uplift <- tribble(~season_type, ~yield_uplift,      # changed: moderated to a flat 5% (Therese's 10% / 10% / 20% was 1.10 / 1.10 / 1.20)
-                        "D1-3", 1.05,
-                        "D4-6", 1.05,
-                        "D7-9", 1.05)
+wheat_uplift <- tribble(~season_type, ~yield_uplift,      # NEW: no uplift on Kenton's revised yields (15 Dec 2026 decision); 1 = no change
+                        "D1-3", 1.00,
+                        "D4-6", 1.00,
+                        "D7-9", 1.00)
 
 # ---- 1. Read the tables -------------------------------------------------------
 yields <- read_csv(file.path(out_dir, in_file), show_col_types = FALSE) %>%
@@ -180,7 +180,7 @@ p_ext <- combined %>%
   labs(title = "Kenton yield tables by emergence date, extended",
        subtitle = paste0("Filled dots = Kenton's table. Open dots = extended with a ",                                       # changed
                          if (extend_method == "line") "straight line (last 3 table dates)" else "broken stick (rise and fall in two straight lines)",
-                         ", never below 0. Shotgun and Mowhawk include the wheat uplift."),
+                         ", never below 0. No uplift (Kenton's revised yields)."),   # NEW
        x = "Emergence date", y = "Yield (t/ha)") +
   theme_minimal(base_size = 10) +
   theme(panel.grid.minor = element_blank(), legend.position = "top",
