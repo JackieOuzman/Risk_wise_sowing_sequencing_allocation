@@ -8,7 +8,7 @@
 #     emergence date = germination date + 120 degree-days
 #   The emergence date is what we look up in the yield tables (step 6).
 #   Also works out the SOWING WINDOW for each yield table: which sowing dates
-#   give an emergence date inside Kenton's (20 Mar-10 Jun) and Ed's (8 Apr-17 Jul) range.
+#   give an emergence date inside Kenton's revised (6 Apr-20 Jun) and Ed's (8 Apr-17 Jul) table range.   # NEW
 #
 # INPUT
 #   #   Sowing_to_germination_dates_Lock_1997_2025.csv   (saved by script 04)     
@@ -24,21 +24,23 @@
 library(tidyverse)
 
 # ---- 0. Settings ------------------------------------------------------------
-met_path <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow/LOCK_18046.sim"
-out_dir  <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+met_path <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow/LOCK_18046.sim"
+out_dir  <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
 
 dd_target          <- 120    # degree-days from germination to emergence
 base_temp          <- 0      # A5
 max_days_to_emerge <- 90     # A9
 
 rule_names <- c("Fixed 15 mm", "Heavy soil", "Medium soil", "Light soil")
-main_rule  <- "Fixed 15 mm"  # rule used for the yield lookup in step 6
+main_rule  <- "Light soil"   # NEW: rule shown in the checks below (Light and Medium are the focus; all four rules are still run)
 yr_tag     <- "1997_2025"    # changed: must match the years tag in the file name saved by script 04
+prog_from_md <- "04-01"      # NEW: sowing program start (month-day), used in the summaries and the plot
+prog_to_md   <- "06-15"      # NEW: sowing program end
 
 # ---- 1. Read the germination dates (script 04) --------------------------------
 germination <- read_csv(file.path(out_dir, paste0("Sowing_to_germination_dates_Lock_", yr_tag, ".csv")),   # changed
                         show_col_types = FALSE)
-nrow(germination)                                # 5560 = 4 rules x 10 years x 139 sowing dates
+nrow(germination)                                # NEW: 14268 = 4 rules x 29 years x 123 sowing dates
 sum(is.na(germination$germination_date))          # sowings with no germination
 
 # ---- 2. Read the Lock met file (temperature only is needed here) -------------
@@ -75,6 +77,7 @@ results <- germination %>%
   select(-emerg_num)
 
 nrow(results)
+program <- results %>% filter(sow_md >= prog_from_md, sow_md <= prog_to_md)   # NEW: sowing program only, used in the summaries
 results %>% filter(rule == main_rule, year == 2016,
                    sow_md %in% c("04-01", "04-15", "05-01", "05-15", "06-01")) %>%
   select(rule, sow_date, trigger_mm, germination_date, emergence_date,
@@ -82,7 +85,7 @@ results %>% filter(rule == main_rule, year == 2016,
 
 # ---- 5. Checks and summaries --------------------------------------------------
 # 5a. Autumn emergence should be roughly 1-2 weeks after germination
-results %>%
+program %>%                                                   # NEW: program dates only
   group_by(rule) %>%
   summarise(no_emergence = sum(is.na(emergence_date)),
             median_days_germ_to_emerge = median(days_germ_to_emerge, na.rm = TRUE),
@@ -90,7 +93,7 @@ results %>%
             max_days_germ_to_emerge    = max(days_germ_to_emerge, na.rm = TRUE))
 
 # 5b. Days from germination to emergence by month of germination (it should get longer as it cools)
-results %>%
+program %>%                                                   # NEW: program dates only
   filter(rule == main_rule, !is.na(emergence_date)) %>%
   group_by(germination_month = format(germination_date, "%m %b")) %>%
   summarise(n = n(), median_days = median(days_germ_to_emerge),
@@ -106,21 +109,21 @@ emerge_by_sow <- results %>%
             .groups = "drop")
 
 emerge_by_sow %>%
-  filter(sow_md %in% c("03-01", "03-15", "04-01", "04-15", "05-01", "05-15", "06-01", "06-15", "07-01", "07-15")) %>%
+  filter(sow_md %in% c("04-01", "04-15", "05-01", "05-15", "06-01", "06-15")) %>%   # NEW: program dates only (the saved CSV keeps all dates)
   select(rule, sow_md, median_days_sow_to_emerge) %>%
   pivot_wider(names_from = rule, values_from = median_days_sow_to_emerge)
 
 # 5d. SOWING WINDOW for each yield table: which sowing dates emerge inside its date range?
-# "any year"  = sowing dates that emerge in range in at least one of the 10 years
-# "all years" = sowing dates that emerge in range in every one of the 10 years
+# "any year"  = sowing dates that emerge in range in at least one of the 29 years   # NEW
+# "all years" = sowing dates that emerge in range in every one of the 29 years      # NEW
 emerge_ranges <- tribble(~model,          ~from_md, ~to_md,
-                         "Kenton",        "03-20",  "06-10",
+                         "Kenton",        "04-06",  "06-20",     # NEW: revised table, 6 Apr to 20 Jun
                          "Ed",            "04-08",  "07-17",
-                         "Both together", "03-20",  "07-17") %>%
+                         "Both together", "04-06",  "07-17") %>%   # NEW
   mutate(from = as.Date(paste0("2026-", from_md)),
          to   = as.Date(paste0("2026-", to_md)))
 
-window_by_sow <- results %>%
+window_by_sow <- program %>%                                  # NEW: program dates only
   select(rule, year, sow_md, emergence_lookup_date) %>%
   crossing(emerge_ranges %>% select(model, from, to)) %>%
   mutate(in_range = !is.na(emergence_lookup_date) &
@@ -155,14 +158,13 @@ sowing_window <- window_by_sow %>%
 sowing_window %>% filter(rule == main_rule) %>% select(-rule, -sow_from_any_year, -sow_to_any_year)
 sowing_window %>% select(-sow_from_any_year, -sow_to_any_year) %>% print(n = Inf)    # all four rules
 
-# 5e. FOR TRIMMING THE WINDOW: in how many of the 10 years does each sowing date emerge inside
+# 5e. FOR TRIMMING THE WINDOW: in how many of the 29 years does each sowing date emerge inside   # NEW
 # each yield table's emergence range? (fortnightly, main rule). Trim to the dates where
-# at least trim_min_years of the 10 years land in range (suggested: 5).
+# at least trim_min_years of the 29 years land in range.   # NEW.
 trim_min_years <- 15     # changed: about half of the 29 years (was 5 of 10)
 window_by_sow %>%
   filter(rule == main_rule,
-         sow_md %in% c("02-01", "02-15", "03-01", "03-15", "04-01", "04-15", "05-01", "05-15",
-                       "06-01", "06-15", "07-01", "07-15", "08-01", "08-15", "08-31")) %>%
+         sow_md %in% c("04-01", "04-15", "05-01", "05-15", "06-01", "06-15")) %>%   # NEW: program dates only
   select(model, sow_md, years_in_range) %>%
   pivot_wider(names_from = model, values_from = years_in_range)
 
@@ -174,6 +176,29 @@ window_by_sow %>%
             last_sowing_date  = md_label(last(sow_md)),
             n_dates           = n())
 
+# 5f. NEW: timing and frequency of emergence for the sowing program (1 Apr to 15 Jun)
+# Every sowing date, every year counts once. Percentages are of all cases in the program.
+emerge_freq <- program %>%                                    # NEW: program is defined in section 4
+  group_by(rule) %>%
+  summarise(n_cases         = n(),
+            no_emergence    = sum(is.na(emergence_date)),
+            earliest        = format(min(emergence_lookup_date, na.rm = TRUE), "%d %b"),
+            median          = format(median(emergence_lookup_date, na.rm = TRUE), "%d %b"),
+            latest          = format(max(emergence_lookup_date, na.rm = TRUE), "%d %b"),
+            pct_by_6_Apr    = round(100 * mean(emergence_lookup_date <= as.Date("2026-04-06"), na.rm = TRUE), 1),
+            pct_by_13_Apr   = round(100 * mean(emergence_lookup_date <= as.Date("2026-04-13"), na.rm = TRUE), 1),
+            pct_by_20_Apr   = round(100 * mean(emergence_lookup_date <= as.Date("2026-04-20"), na.rm = TRUE), 1),
+            pct_by_30_Apr   = round(100 * mean(emergence_lookup_date <= as.Date("2026-04-30"), na.rm = TRUE), 1),
+            pct_after_20_Jun = round(100 * mean(emergence_lookup_date > as.Date("2026-06-20"), na.rm = TRUE), 1),
+            pct_after_30_Jun = round(100 * mean(emergence_lookup_date > as.Date("2026-06-30"), na.rm = TRUE), 1),
+            .groups = "drop") %>%
+  arrange(match(rule, rule_names))
+emerge_freq %>% print(width = Inf)
+
+write_csv(emerge_freq, file.path(out_dir, "Emergence_frequency_sowing_program.csv"))
+
+
+
 # ---- 6. Save -----------------------------------------------------------------
 write_csv(results,       file.path(out_dir, paste0("Sowing_to_emergence_dates_Lock_", yr_tag, ".csv")))   # changed
 write_csv(emerge_by_sow, file.path(out_dir, "Sowing_to_emergence_summary_by_sowing_date.csv"))
@@ -182,9 +207,9 @@ write_csv(sowing_window %>% select(-sow_from_any_year, -sow_to_any_year),
 
 # ---- 7. Plot: if I sow on this date, when does the crop emerge? --------------
 plot_dates <- results %>%
+  filter(sow_md >= prog_from_md, sow_md <= prog_to_md) %>%                   # NEW: sowing program only (1 Apr to 15 Jun)
   mutate(sow_lookup_date = as.Date(paste0("2026-", sow_md)),
-         rule = factor(rule, levels = rule_names))
-
+         rule = factor(rule, levels = c("Light soil", "Medium soil", "Heavy soil", "Fixed 15 mm")))   # NEW: Light and Medium first
 plot_median <- plot_dates %>%
   group_by(rule, sow_lookup_date) %>%
   summarise(emerge_median = median(emergence_lookup_date, na.rm = TRUE), .groups = "drop")
