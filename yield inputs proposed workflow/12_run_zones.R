@@ -29,7 +29,7 @@ script_dir   <- "C:/Users/ouz001/working_from_home_post_Sep2022/Risk_wise_sowing
 script_06    <- "06_yield_lookup_wheat.R"
 script_07    <- "07_yield_by_sowing_window.R"
 zones_to_run <- c("Green", "Amber", "Red")
-rules_to_run <- c("Fixed 15 mm", "Heavy soil", "Medium soil", "Light soil")
+rules_to_run <- c("Light soil", "Medium soil", "Heavy soil", "Fixed 15 mm")   # NEW: Light first (default)
 
 for (driver_zone in zones_to_run) {
   for (driver_rule in rules_to_run) {
@@ -40,7 +40,7 @@ for (driver_zone in zones_to_run) {
 }
 rm(driver_zone, driver_rule)
 
-out_dir <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+out_dir <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
 
 bind_rows(
   read_csv(file.path(out_dir, "Yield_lookup_table_Fixed_15_mm_Amber.csv"), show_col_types = FALSE),
@@ -58,6 +58,6 @@ zw %>% summarise(amber_above_green = sum(Amber > Green + 0.005, na.rm = TRUE),
                  red_above_amber   = sum(Red > Amber + 0.005, na.rm = TRUE),
                  rows_with_na      = sum(is.na(Green) | is.na(Amber) | is.na(Red)))
 
-# D4-6, five weeks across the season
-zw %>% filter(season_type == "D4-6", window_no %in% c(1, 5, 9, 13, 17)) %>%
+# D4-6, five windows across the program
+zw %>% filter(season_type == "D4-6", window_no %in% c(1, 3, 6, 9, 11)) %>%   # NEW
   arrange(crop, window_no) %>% print(n = Inf)
