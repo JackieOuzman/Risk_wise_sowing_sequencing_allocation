@@ -11,8 +11,8 @@
 
 library(tidyverse)
 
-out_dir   <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
-plot_rule <- "Fixed 15 mm"          # "Fixed 15 mm", "Heavy soil", "Medium soil" or "Light soil"
+out_dir   <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+plot_rule <- "Light soil"          # NEW: default rule. Others: "Medium soil", "Heavy soil" or "Fixed 15 mm"          # "Fixed 15 mm", "Heavy soil", "Medium soil" or "Light soil"
 
 rule_slug  <- str_replace_all(plot_rule, " ", "_")
 zone_cols  <- c("Green" = "#2e7d32", "Amber" = "#f9a825", "Red" = "#c62828")
@@ -25,7 +25,7 @@ read_zone <- function(z) {
 }
 
 zw <- map_dfr(names(zone_cols), read_zone) %>%
-  mutate(window_mid = as.Date("2026-03-01") + (window_no - 1) * 7 + 3,
+  mutate(window_mid = as.Date("2026-04-01") + (window_no - 1) * 7 + 3,   # NEW: windows now start 1 Apr
          zone = factor(zone, levels = names(zone_cols)),
          crop = factor(crop, levels = crop_order))
 
@@ -37,7 +37,7 @@ p_zones <- ggplot(zw, aes(window_mid, yield_mean, colour = zone)) +
   scale_x_date(date_breaks = "1 month", date_labels = "%b") +
   scale_y_continuous(limits = c(0, NA), breaks = scales::pretty_breaks(n = 3)) +
   labs(title = paste0("Expected yield by sowing date, Green, Amber and Red zones (", plot_rule, ")"),
-       subtitle = "Each point = one 7-day sowing week, averaged across the years of that season type.\nAmber and Red = Green x Ed's zone ratios (script 11).",
+       subtitle = "Sowing program 1 Apr to 15 Jun. Each point = one 7-day sowing week, averaged across the years of that season type.\nAmber and Red = Green x Ed's zone ratios (script 11).",
        x = "Sowing date (middle of each 7-day week)", y = "Yield (t/ha)") +
   theme_minimal(base_size = 9) +
   theme(panel.grid.minor = element_blank(), legend.position = "top",
