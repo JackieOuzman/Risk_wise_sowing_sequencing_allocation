@@ -14,7 +14,7 @@
 #
 # INPUTS (all in out_dir)
 #   Sowing_to_emergence_dates_Lock_1997_2025.csv   (script 05)                         # changed
-#   Yield_by_emergence_date_Kenton_and_Ed.csv      (script 02)
+#   Yield_by_emergence_date_extended_all_crops.csv (script 02d; the Amber and Red files end _Amber / _Red)   # NEW
 #   Lock_18046_water_supply_season_types.csv       (script 01)
 #
 # RULE SWITCHES (these are choices still to be agreed with Kenton / Therese)
@@ -28,8 +28,8 @@
 #   no_emergence_rule    sowings that never germinate or emerge: "exclude" or "zero"
 #   years_for_each_type  "own" = each year uses its own season type's table (agreed for now)
 #                        "all" = every year is run through every table
-#   wheat_uplift         now applied in script 02b: Kenton's Shotgun and Mowhawk are       # changed
-#                        multiplied by 1.05 (flat 5%). Other crops are left as they are.
+#  wheat_uplift          no uplift now: set to 1.00 in script 02b (Kenton's revised yields),   # NEW
+#                        so Shotgun and Mowhawk are left as they are.
 #
 # ASSUMPTIONS [to confirm]
 #   Wheat (regular) = Kenton's Shotgun. Between table dates the yield is interpolated in a straight line.
@@ -41,13 +41,13 @@
 library(tidyverse)
 
 # ---- 0. Settings ------------------------------------------------------------
-out_dir     <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+out_dir     <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
 emerg_file  <- "Sowing_to_emergence_dates_Lock_1997_2025.csv"   # changed
 # changed: yield_file is set below, after the zone is chosen
 season_file <- "Lock_18046_water_supply_season_types.csv"
 
 # changed: run from script 12, the rule and zone come from its loop; run on its own, change the two values after "else"
-use_rule    <- if (exists("driver_rule")) driver_rule else "Fixed 15 mm"
+use_rule    <- if (exists("driver_rule")) driver_rule else "Light soil"   # NEW: Light soil is the default when run on its own
 zone        <- if (exists("driver_zone")) driver_zone else "Green"      # "Green", "Amber" or "Red"
 zone_suffix <- if (zone == "Green") "" else paste0("_", zone)           # Green keeps the file names we already have
 yield_file  <- paste0("Yield_by_emergence_date_extended_all_crops", zone_suffix, ".csv")
@@ -57,6 +57,10 @@ yield_file  <- paste0("Yield_by_emergence_date_extended_all_crops", zone_suffix,
 out_of_range_rule   <- "exclude"         # changed: the tables now run 1 Mar to 31 Aug (script 02b); emergence outside that has no yield
 no_emergence_rule   <- "exclude"         # "exclude" or "zero"
 years_for_each_type <- "own"             # "own" or "all"
+prog_from_md <- "04-01"                  # NEW: sowing program start (month-day), used in the checks and plots
+prog_to_md   <- "06-15"                  # NEW: sowing program end
+force_emergence_by  <- "06-30"           # NEW: a crop not emerged by this date (month-day) is treated as emerged on it. NA = rule off
+force_limit <- if (is.na(force_emergence_by)) NA_real_ else as.numeric(as.Date(paste0("2026-", force_emergence_by)))   # NEW: the date as a number
 
 
 
@@ -74,13 +78,13 @@ crop_settings <- tribble(
   ~crop,   ~cultivar, ~source_pattern, ~yield_source,           ~decile_basis,
   #"Wheat", "Shotgun", "^Kenton",       "Kenton model, Shotgun", "Rainfall (water supply)"
   "Barley",  "Bigfoot", "^Kenton", "Kenton model, Bigfoot",             "Rainfall (water supply)",
-  "Mowhawk", "Mowhawk", "^Kenton", "Kenton model, Mowhawk (+5%)",       "Rainfall (water supply)",
+  "Mowhawk", "Mowhawk", "^Kenton", "Kenton revised, Mowhawk (no uplift)",  "Rainfall (water supply)",
   "Canola",  "Canola",  "^Ed",     "Ed seed data, cols E-G (no frost)", "Rainfall (water supply), stand-in for Ed's yield deciles",
   "Beans",   "Beans",   "^Ed",     "Ed seed data, cols E-G (no frost)", "Rainfall (water supply), stand-in for Ed's yield deciles",
   "Lupins",  "Lupins",  "^Ed",     "Ed seed data, cols E-G (no frost)", "Rainfall (water supply), stand-in for Ed's yield deciles",
   "Lentils", "Lentils", "^Ed",     "Ed seed data, cols E-G (no frost)", "Rainfall (water supply), stand-in for Ed's yield deciles",
   "Peas",    "Peas",    "^Ed",     "Ed seed data, cols E-G (no frost)", "Rainfall (water supply), stand-in for Ed's yield deciles",
-  "Wheat",   "Shotgun", "^Kenton", "Kenton model, Shotgun (+5%)",       "Rainfall (water supply)"
+  "Wheat",   "Shotgun", "^Kenton", "Kenton revised, Shotgun (no uplift)", "Rainfall (water supply)"
 
 )
 # e.g. Barley:  "Barley", "Bigfoot", "^Kenton", "Kenton model, Bigfoot", "Rainfall (water supply)"
@@ -92,7 +96,7 @@ rule_slug <- paste0(str_replace_all(use_rule, " ", "_"), zone_suffix)     # chan
 emerg <- read_csv(file.path(out_dir, emerg_file), show_col_types = FALSE) %>%
   filter(rule == use_rule)
 stopifnot(nrow(emerg) > 0)
-nrow(emerg)                                       # 1230 for the 1 Mar-1 Jul window (10 years x 123 days)
+nrow(emerg)                                       # NEW: 3567 for the 1 Mar-1 Jul window (29 years x 123 days)
 sum(is.na(emerg$emergence_date))                  # sowings with no emergence under this rule
 
 yields <- read_csv(file.path(out_dir, yield_file), show_col_types = FALSE)             # changed: the uplift is already in the file
@@ -116,10 +120,12 @@ lookup_one <- function(emerg_tbl, cs, st_label) {
     arrange(x)
   stopifnot(nrow(curve) > 1)
   x        <- as.numeric(emerg_tbl$emergence_lookup_date)               # emergence date, placeholder year 2026
+  forced   <- !is.na(x) & !is.na(force_limit) & x > force_limit         # NEW: emerges after the cut-off, so it is forced
+  x        <- if_else(forced, force_limit, x)                           # NEW: forced crops are read at the cut-off date
   y_interp <- approx(curve$x, curve$yield_t_ha, xout = x, rule = 1)$y   # straight line between table dates, NA outside
   first_y  <- curve$yield_t_ha[1]
   last_y   <- curve$yield_t_ha[nrow(curve)]
-  tbl_from <- min(curve$x[curve$point_type == "table"])    # changed: Kenton's own table dates (20 Mar to 10 Jun)
+  tbl_from <- min(curve$x[curve$point_type == "table"])    # NEW: Kenton's own table dates (6 Apr to 20 Jun)
   tbl_to   <- max(curve$x[curve$point_type == "table"])
   status <- case_when(is.na(x)         ~ "no emergence",
                       x < min(curve$x) ~ "before table",
@@ -135,9 +141,10 @@ lookup_one <- function(emerg_tbl, cs, st_label) {
   
   emerg_tbl %>%
     mutate(yield_table        = st_label,
-           yield_uplift       = curve$yield_uplift[1],     # changed: 1.10 / 1.20 for Kenton wheat, 1 otherwise
+           yield_uplift       = curve$yield_uplift[1],     # NEW: 1 for every crop now (no uplift)
            yield_emerg_window = paste(format(as.Date(min(curve$x)), "%d %b"), "to", format(as.Date(max(curve$x)), "%d %b")),
            yield_t_ha         = y_interp,        # strictly from the table, NA outside its dates
+           emergence_forced   = forced,          # NEW: TRUE = real emergence was after the cut-off, yield read at the cut-off
            yield_status       = status,
            yield_used         = yield_used)      # after the out-of-range and no-emergence rules
 }
@@ -159,17 +166,19 @@ lookup_table <- (if (years_for_each_type == "own") lookup_all %>% filter(yield_t
          emergence_rule   = paste0(dd_target, " degree-days (base ", base_temp, " C)")) %>%
   
   select(crop, year, year_season_type, decile_basis, sowing_window, sow_date,
-         germination_rule, germination_date, days_sow_to_germ, emergence_rule, emergence_date,
+         germination_rule, germination_date, days_sow_to_germ, emergence_rule, emergence_date, emergence_forced,   # NEW
          yield_source, yield_emerg_window, yield_table, yield_uplift, yield_status, yield_t_ha, yield_used)   # changed
 
 lookup_table <- mutate(lookup_table, zone = zone, .before = 1)     # changed: which zone this table is for
+lookup_program <- lookup_table %>%                                 # NEW: sowing program only, used in the checks and plots
+  filter(format(sow_date, "%m-%d") >= prog_from_md, format(sow_date, "%m-%d") <= prog_to_md)
 
 # years left out because they have no matching table (e.g. D10)
 setdiff(unique(emerg$year), unique(lookup_table$year))
 
 # ---- 4. Checks ----------------------------------------------------------------
 # 4a. How many rows get a yield from the table, and how many fall outside it?
-lookup_table %>% count(crop, yield_table, yield_status) %>% print(n = Inf)
+lookup_program %>% count(crop, yield_table, yield_status, emergence_forced) %>% print(n = Inf)   # NEW: program dates, with forced cases
 
 # 4b. The mock-table rows we talked about: 2016, sown 1 Apr and 15 May
 lookup_table %>%
@@ -177,8 +186,8 @@ lookup_table %>%
   print(width = Inf)
 
 # 4c. How long does seed sit in the ground before germinating? (one row per year)**
-  lookup_table %>%
-    group_by(year) %>%
+lookup_program %>%                                          # NEW: program dates only
+  group_by(year) %>%
     summarise(shortest_wait_days = min(days_sow_to_germ, na.rm = TRUE),
                               longest_wait_days  = max(days_sow_to_germ, na.rm = TRUE),
                               sowings_never_germinating = sum(is.na(germination_date)),
@@ -201,7 +210,7 @@ yield_by_sowing_date <- lookup_table %>%
 
 # one line per season type on the 1st and 15th of each month
 yield_by_sowing_date %>%
-  filter(sow_md %in% c("03-01", "03-15", "04-01", "04-15", "05-01", "05-15", "06-01", "06-15", "07-01")) %>%
+  filter(sow_md %in% c("04-01", "04-15", "05-01", "05-15", "06-01", "06-15")) %>%   # NEW: program dates only
   select(crop, yield_table, sow_md, n_years, n_years_in_table, mean_yield_in_table, mean_yield_used) %>%
   print(n = Inf)
 
@@ -213,23 +222,23 @@ write_csv(yield_by_sowing_date,  file.path(out_dir, paste0("Yield_by_sowing_date
 type_colours <- c("D1-3" = "#9ecae1", "D4-6" = "#4292c6", "D7-9" = "#08519c")
 
 plot_y <- yield_by_sowing_date %>%
-  filter(crop == "Wheat") %>%                       # changed: the check plots show one crop; change to look at another
+  filter(crop == "Wheat", sow_md >= prog_from_md, sow_md <= prog_to_md) %>%   # NEW: program dates only; change crop to look at another                    # changed: the check plots show one crop; change to look at another
   mutate(sow_lookup_date = as.Date(paste0("2026-", sow_md)),
          yield_table = factor(yield_table, levels = season_types))
 
 # 7a. Expected yield by sowing date. Solid = after the rules, dashed = only years inside the table.
 # If the two lines are far apart, the out-of-range rule is driving the answer.
-plot_y_long <- plot_y %>%
-  pivot_longer(c(mean_yield_used, mean_yield_in_table), names_to = "measure", values_to = "yield") %>%
-  mutate(measure = recode(measure, mean_yield_used = "After the out-of-range rule",
-                          mean_yield_in_table = "Only years inside the yield table"))
+# plot_y_long <- plot_y %>%
+#   pivot_longer(c(mean_yield_used, mean_yield_in_table), names_to = "measure", values_to = "yield") %>%
+#   mutate(measure = recode(measure, mean_yield_used = "After the out-of-range rule",
+#                           mean_yield_in_table = "Only years inside the yield table"))
 
-p_yield <- ggplot(plot_y_long, aes(sow_lookup_date, yield, colour = yield_table, linetype = measure)) +
+# 7a. Expected yield by sowing date: the average over the years of each season type.   # NEW: dashed line removed
+p_yield <- ggplot(plot_y, aes(sow_lookup_date, mean_yield_used, colour = yield_table)) +   # NEW: one line per season type
   geom_line(linewidth = 0.9, na.rm = TRUE) +
   scale_colour_manual(values = type_colours, name = "Season type") +
-  scale_linetype_manual(values = c("After the out-of-range rule" = "solid", "Only years inside the yield table" = "dashed"), name = NULL) +
   scale_x_date(date_breaks = "2 weeks", date_labels = "%d %b") +
-  labs(title = paste0("Expected yield by sowing date: ", unique(plot_y$crop)[1], ", ", use_rule),
+ labs(title = paste0("Expected yield by sowing date: ", unique(plot_y$crop)[1], ", ", use_rule),
        subtitle = paste0("Each year uses its own season type's yield table, averaged over the years (", min(emerg$year), "-", max(emerg$year), "). Out-of-range rule: ",   # changed
                          out_of_range_rule, ". No-emergence rule: ", no_emergence_rule, "."),
        x = "Sowing date", y = "Yield (t/ha)",
