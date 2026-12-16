@@ -19,9 +19,9 @@
 library(tidyverse)
 
 # ---- 0. Settings ------------------------------------------------------------
-out_dir            <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
-plot_rules         <- c("Fixed 15 mm", "Heavy soil", "Medium soil", "Light soil")   # changed: all four rules (use one rule alone to see the year dots)
-out_of_range_label <- "no yield for emergence after 31 Aug"   # changed: label only, must match script 06 (out_of_range_rule "exclude")
+out_dir            <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+plot_rules         <- c("Light soil")   # NEW: one rule for now. Add "Medium soil" etc. once scripts 06 and 07 have been run for them
+out_of_range_label <- "emergence forced to 30 Jun if later"   # NEW
 
 
 #crop_to_plot       <- "Wheat"
@@ -30,15 +30,15 @@ out_of_range_label <- "no yield for emergence after 31 Aug"   # changed: label o
 #crop_to_plot       <- "Canola"
 #crop_to_plot       <- "Beans"
 #crop_to_plot       <- "Lupins"
-#crop_to_plot       <- "Lentils"
-crop_to_plot       <- "Peas"
+crop_to_plot       <- "Lentils"
+#crop_to_plot       <- "Peas"
 
 # changed: the text that goes with each crop (keep in step with scripts 02b, 02d and 06)
 crop_info <- tribble(
   ~crop,     ~model_label,                ~source_text,        ~uplift_text,                  ~yield_table_range,                                                               ~band_text,                                       ~decile_note,
-  "Wheat",   "Kenton model, Shotgun",     "Kenton's table",    "Shotgun wheat yields +5%",    "20 Mar to 10 Jun, extended to 31 Aug with a broken stick",                       "Extended curve only\n(emerges after 10 Jun)",    "",
-  "Mowhawk", "Kenton model, Mowhawk",     "Kenton's table",    "Mowhawk wheat yields +5%",    "20 Mar to 10 Jun, extended to 31 Aug with a broken stick",                       "Extended curve only\n(emerges after 10 Jun)",    "",
-  "Barley",  "Kenton model, Bigfoot",     "Kenton's table",    "Bigfoot barley: no uplift",   "20 Mar to 10 Jun, extended to 31 Aug with a broken stick",                       "Extended curve only\n(emerges after 10 Jun)",    "",
+  "Wheat",   "Kenton revised, Shotgun",     "Kenton's table",    "Shotgun wheat: no uplift",    "6 Apr to 20 Jun, extended to 31 Aug with a broken stick",                       "Extended curve only\n(emerges after 20 Jun)",    "",
+  "Mowhawk", "Kenton revised, Mowhawk",     "Kenton's table",    "Mowhawk wheat: no uplift",    "6 Apr to 20 Jun, extended to 31 Aug with a broken stick",                       "Extended curve only\n(emerges after 20 Jun)",    "",
+  "Barley",  "Kenton revised, Bigfoot",     "Kenton's table",    "Bigfoot barley: no uplift",   "20 Mar to 10 Jun, extended to 31 Aug with a broken stick",                       "Extended curve only\n(emerges after 20 Jun)",    "",
   "Canola",  "Ed's seed data, no frost",  "Ed's table",        "No uplift",                   "8 Apr to 17 Jul; extended back to 1 Mar (straight line) and on to 31 Aug (last value held)", "Extended curve only\n(emerges after 17 Jul)", ", used as a stand-in for Ed's yield deciles",
   "Beans",   "Ed's seed data, no frost",  "Ed's table",        "No uplift",                   "8 Apr to 17 Jul; extended back to 1 Mar (straight line) and on to 31 Aug (last value held)", "Extended curve only\n(emerges after 17 Jul)", ", used as a stand-in for Ed's yield deciles",
   "Lupins",  "Ed's seed data, no frost",  "Ed's table",        "No uplift",                   "8 Apr to 17 Jul; extended back to 1 Mar (straight line) and on to 31 Aug (last value held)", "Extended curve only\n(emerges after 17 Jul)", ", used as a stand-in for Ed's yield deciles",
@@ -48,7 +48,7 @@ crop_info <- tribble(
 ci <- filter(crop_info, crop == crop_to_plot)
 stopifnot(nrow(ci) == 1)
 uplift_text <- ci$uplift_text
-window_start       <- as.Date("2026-03-01")  # must match script 07
+window_start       <- as.Date("2026-04-01")  # NEW: must match script 07
 window_days        <- 7
 
 rule_cols <- c("Fixed 15 mm" = "#9ecae1", "Heavy soil" = "#c6dbef",
@@ -103,12 +103,11 @@ n_labels  <- if (single_rule) geom_text(data = window_tbl, aes(window_mid, y = 0
 p_window <- ggplot() +
   geom_rect(data = no_yield, aes(xmin = window_from, xmax = window_from + window_days, ymin = -Inf, ymax = Inf),
             fill = "grey92") +
-  geom_text(data = no_yield_lab, aes(x, y = 0, label = ci$band_text),     # changed: bottom of the band, clear of the lines
-            vjust = -0.3, size = 2.8, colour = "grey35") +
+  #geom_text(data = no_yield_lab, aes(x, y = 0, label = ci$band_text),     # changed: bottom of the band, clear of the lines
+   #         vjust = -0.3, size = 2.8, colour = "grey35") +
   year_dots +
   geom_text(data = no_yield_lab, aes(x, y = Inf, label = ci$band_text),     # changed
             vjust = 1.3, size = 2.8, colour = "grey35") +
-  year_dots +
   geom_line(data = window_tbl, aes(window_mid, yield_mean, colour = rule, group = rule, linetype = rule), linewidth = 1, na.rm = TRUE) +
   scale_linetype_manual(values = c("Fixed 15 mm" = "dashed", "Heavy soil" = "dotdash", "Medium soil" = "dotted", "Light soil" = "solid"),
                         name = "Germination rule") +
