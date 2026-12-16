@@ -21,8 +21,8 @@ library(tidyverse)
 library(readxl)
 
 # ---- 0. Settings ------------------------------------------------------------
-out_dir          <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
-ed_file          <- "D:/work/RiskWise/early_sowing/Tool/From Therese/Eds base model_DrysowingNieldsHome26baseprogramplayall deciles.xls"
+out_dir          <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+ed_file          <- "A:/work/RiskWise/early_sowing/Tool/From Therese/Eds base model_DrysowingNieldsHome26baseprogramplayall deciles.xls"
 placeholder_year <- 2026                                # dates are on a placeholder year, as elsewhere
 season_types     <- c("D1-3", "D4-6", "D7-9")
 
