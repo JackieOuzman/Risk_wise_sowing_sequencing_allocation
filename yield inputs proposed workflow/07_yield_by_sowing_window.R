@@ -23,15 +23,16 @@
 library(tidyverse)
 
 # ---- 0. Settings ------------------------------------------------------------
-out_dir     <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+out_dir     <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
 # changed: run from script 12, the rule and zone come from its loop; run on its own, change the two values after "else"
-use_rule    <- if (exists("driver_rule")) driver_rule else "Fixed 15 mm"
+use_rule    <- if (exists("driver_rule")) driver_rule else "Light soil"   # NEW: Light soil is the default when run on its own
 zone        <- if (exists("driver_zone")) driver_zone else "Green"      # "Green", "Amber" or "Red"
 zone_suffix <- if (zone == "Green") "" else paste0("_", zone)           # Green keeps the file names we already have
 
-window_start        <- as.Date("2026-03-01")   # week 1 starts here (placeholder year 2026, as in the yield lookup)
+window_start        <- as.Date("2026-04-01")   # NEW: week 1 starts on the first day of the sowing program (placeholder year 2026)
+window_end          <- as.Date("2026-06-15")   # NEW: last day of the sowing program
 window_days         <- 7
-keep_partial_window <- FALSE          # TRUE keeps the short final window
+keep_partial_window <- TRUE           # NEW: keeps the short final window (10 to 15 Jun, 6 days)
 
 rule_slug <- paste0(str_replace_all(use_rule, " ", "_"), zone_suffix)     # changed: Amber and Red files end in _Amber or _Red
 
@@ -39,10 +40,11 @@ rule_slug <- paste0(str_replace_all(use_rule, " ", "_"), zone_suffix)     # chan
 lookup <- read_csv(file.path(out_dir, paste0("Yield_lookup_table_", rule_slug, ".csv")), show_col_types = FALSE)
 
 lookup <- lookup %>%
-  mutate(sow_lookup_date = as.Date(paste0("2026-", format(sow_date, "%m-%d"))),
-         window_no       = as.integer(sow_lookup_date - window_start) %/% window_days + 1L,
+  mutate(sow_lookup_date = as.Date(paste0("2026-", format(sow_date, "%m-%d")))) %>%
+  filter(sow_lookup_date >= window_start, sow_lookup_date <= window_end) %>%     # NEW: sowing program only (1 Apr to 15 Jun)
+  mutate(window_no       = as.integer(sow_lookup_date - window_start) %/% window_days + 1L,
          window_from     = window_start + (window_no - 1L) * window_days,
-         window_to       = window_from + window_days - 1L,
+         window_to       = pmin(window_from + window_days - 1L, window_end),    # NEW: the last window stops at the end of the program
          window_label    = paste(format(window_from, "%d %b"), "to", format(window_to, "%d %b")))
 
 # the windows and how many sowing days each has (should be 7, with a short last one)
@@ -62,8 +64,9 @@ year_window <- lookup %>%
   group_by(crop, yield_table, year, window_no, window_label) %>%
   summarise(n_days               = n(),
             n_days_with_yield    = sum(!is.na(yield_used)),
-            share_days_in_table  = round(mean(yield_status == "in table"), 2),   # 1 = every day inside Kenton's own dates (20 Mar to 10 Jun)
-            share_days_extended  = round(mean(yield_status == "extended"), 2),   # changed: share of days on the extended curve (script 02b)
+            share_days_in_table  = round(mean(yield_status == "in table"), 2),   # 1 = every day inside Kenton's own dates (6 Apr to 20 Jun)   # NEW
+            share_days_forced    = round(mean(emergence_forced), 2),                 # NEW: share of days with emergence forced to the cut-off
+            share_days_extended  = round(mean(yield_status == "extended"), 2),
             yield_year_mean      = safe_mean(yield_used),                        # table + extended curve
             yield_year_mean_in_table = safe_mean(if_else(yield_status == "in table", yield_t_ha, NA_real_)),   # changed: only days inside Kenton's own dates
             median_emergence     = median(emergence_date, na.rm = TRUE),
@@ -81,7 +84,8 @@ window_table <- year_window %>%
   summarise(n_years               = n_distinct(year),                      # years of this season type
             n_years_with_yield    = sum(!is.na(yield_year_mean)),          # years that contribute to the mean
             n_years_in_table      = sum(!is.na(yield_year_mean_in_table)), # years with any day inside Kenton's own dates   # changed
-            share_extended        = round(mean(share_days_extended), 2),   # changed: average share of the week's days on the extended curve (0 to 1)
+            share_forced          = round(mean(share_days_forced), 2),     # NEW: average share of the week's days with emergence forced (0 to 1)
+            share_extended        = round(mean(share_days_extended), 2),
             yield_mean            = safe_mean(yield_year_mean),
             yield_mean_in_table   = safe_mean(yield_year_mean_in_table),
             yield_min_year        = if (all(is.na(yield_year_mean))) NA_real_ else min(yield_year_mean, na.rm = TRUE),
@@ -100,7 +104,7 @@ window_table %>% filter(season_type == "D1-3") %>% print(n = Inf, width = Inf)
 lookup %>% filter(year == 2017, window_no == 1) %>% summarise(n = n(), mean_daily_yield = mean(yield_used, na.rm = TRUE))
 year_window %>% filter(year == 2017, window_no == 1) %>% select(year, window_label, n_days, yield_year_mean)   # should be the same number
 
-# 4c. windows per season type (D1-3, D4-6 and D7-9 should all be there now, 17 windows each)   # changed
+# 4c. windows per season type (D1-3, D4-6 and D7-9 should all be there, 11 windows each)   # NEW
 window_table %>% count(season_type)
 
 # ---- 5. Save -----------------------------------------------------------------
