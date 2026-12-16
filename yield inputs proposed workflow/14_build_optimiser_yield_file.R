@@ -15,10 +15,10 @@
 #           Sowing rules: Fixed 15 mm, Heavy soil, Medium soil, Light soil
 #
 # Output  : EP_yld_long_format_weekly.xlsx
-#           Sheet "Yield data long format", 4896 rows
-#           (4 rules x 3 zones x 3 season types x 8 crops x 17 weeks)
+#           Sheet "Yield data long format", 3168 rows
+#           (4 rules x 3 zones x 3 season types x 8 crops x 11 weeks)
 #
-# Notes   : - 17 weekly sowing windows starting 1 March (last: 21 to 27 June)
+# Notes   : - 11 weekly sowing windows, 1 April to 15 June (last is 6 days: 10 to 15 June)
 #           - Season types D1-3, D4-6, D7-9 (D10 not included)
 #           - sowing_window is the start date of each week (year 2026 is a label)
 #           - Filter to ONE sowing_rule before using in the optimiser
@@ -29,7 +29,7 @@ library(readr)
 library(writexl)   # install.packages("writexl") if you don't have it
 
 
-yield_folder <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"   # NEW
+yield_folder <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"   # NEW
 
 files <- list.files(yield_folder,                                                                    # NEW
                     pattern = "^Yield_by_sowing_window_(Fixed_15_mm|Heavy_soil|Medium_soil|Light_soil)(_Amber|_Red)?\\.csv$",
@@ -51,7 +51,7 @@ out <- all_yields %>%
     crop,
     frost_zone = zone,
     decile_band = season_type,
-    sowing_window = as.Date("2026-03-01") + 7 * (window_no - 1),
+    sowing_window = as.Date("2026-04-01") + 7 * (window_no - 1),   # NEW: program starts 1 Apr
     `week of sowing program window` = window_no,
     yield_t_per_ha = round(yield_mean, 4),
     `Crop type` = if_else(crop %in% c("Beans", "Lentils", "Lupins", "Peas"),
