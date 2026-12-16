@@ -24,7 +24,7 @@
 library(tidyverse)
 
 # ---- 0. Settings ------------------------------------------------------------
-out_dir    <- "D:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
+out_dir    <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/yield inputs proposed workflow"
 yield_file <- "Yield_by_emergence_date_extended_all_crops.csv"
 ratio_file <- "Zone_ratios_from_Ed.csv"
 
