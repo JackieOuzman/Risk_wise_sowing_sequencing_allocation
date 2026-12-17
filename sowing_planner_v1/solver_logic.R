@@ -11,6 +11,8 @@ library(ROI.plugin.glpk)
 library(rlang)
 library(purrr)
 
+PROGRAM_END_DATE <- as.Date("2026-06-15")   # NEW: last sowing day of the program (the last window is shorter than 7 days)
+
 run_sowing_model <- function(params, progress_callback = NULL) {
   
   # --- Grain prices and variable costs (fixed, not user-editable yet) ------
@@ -32,8 +34,8 @@ run_sowing_model <- function(params, progress_callback = NULL) {
   window_date <- yield_windows$date                                                          # NEW
   window_week <- yield_windows$week                                                          # NEW
   step_days <- median(as.numeric(diff(window_date)))                                         # NEW
-  window_days <- rep(step_days, length(window_date))                                         # NEW
-  cat("Windows:", length(window_date), "| days each:", step_days, "\n")                      # NEW
+  window_days <- pmin(step_days, as.numeric(PROGRAM_END_DATE - window_date) + 1)   # NEW: last window = 6 days
+  cat("Windows:", length(window_date), "| days each:", paste(window_days, collapse = " "), "\n")   # NEW
   
   sowing_calendar <- data.frame(date = window_date, week = window_week, days = window_days)
   active_calendar <- sowing_calendar[sowing_calendar$date >= params$program_start_date, ]
@@ -301,6 +303,7 @@ run_sowing_model <- function(params, progress_callback = NULL) {
     grain_price_table = grain_price_table,
     variable_cost_table = variable_cost_table,
     run_description = run_description,
-    window_date = window_date                                                          # NEW
+    window_date = window_date,
+    window_days = window_days                                                          # NEW
   ))
 }

@@ -46,8 +46,8 @@ ui <- navbarPage(
     h3("Files"),
     selectInput("yield_file_choice", "Yield input file",
                 choices = c("Baseline (weekly)" = "EP_yld_long_format_weekly.xlsx",    # NEW
-                            "Old 10-day file" = "EP_yld_long_format.xlsx",             # NEW
-                            "Mock/Test scenario" = "EP_yld_long_format_MOCK.xlsx",
+                            # (old 10-day file removed: it has a different sowing calendar)
+                            # (mock/test file removed: it has a different sowing calendar)
                             "Upload my own file..." = "custom")),
     conditionalPanel(
       condition = "input.yield_file_choice == 'custom'",
@@ -131,8 +131,8 @@ ui <- navbarPage(
     
     h3("Program start date"),
     dateInput("program_start_date", "Start date",
-              value = "2026-04-08",
-              min = "2026-04-08", max = "2026-07-17"),
+              value = "2026-04-01",
+              min = "2026-04-01", max = "2026-06-10"),
     textOutput("feasibility_check"),
     
     verbatimTextOutput("setup_check"),
@@ -317,7 +317,7 @@ server <- function(input, output, session) {
   
   output$feasibility_check <- renderText({
     window_date <- window_dates()                                                      # NEW
-    window_days <- rep(median(as.numeric(diff(window_date))), length(window_date))     # NEW
+    window_days <- pmin(median(as.numeric(diff(window_date))), as.numeric(PROGRAM_END_DATE - window_date) + 1)   # NEW: last window = 6 days
     
     active_days <- window_days[window_date >= input$program_start_date]
     total_capacity <- sum(input$daily_capacity_ha * active_days)
@@ -568,9 +568,15 @@ server <- function(input, output, session) {
   output$sowing_rule_ui <- renderUI({                                                  # NEW
     yield_long <- read_excel(yield_file_current(), sheet = "Yield data long format")   # NEW
     req("sowing_rule" %in% names(yield_long))                                          # NEW
-    selectInput("sowing_rule", "Sowing rule (match to the site soil type)",            # NEW
-                choices = unique(yield_long$sowing_rule))                              # NEW
+    rule_order <- c("Light soil", "Medium soil", "Heavy soil", "Fixed 15 mm")          # NEW
+    rules_in_file <- unique(yield_long$sowing_rule)                                    # NEW
+    rules_in_file <- c(intersect(rule_order, rules_in_file),
+                       setdiff(rules_in_file, rule_order))                             # NEW
+    selectInput("sowing_rule", "Sowing rule (match to the site soil type)",
+                choices = rules_in_file, selected = rules_in_file[1])                  # NEW
   })                                                                                   # NEW
+  
+  outputOptions(output, "sowing_rule_ui", suspendWhenHidden = FALSE)   # NEW: build the sowing rule dropdown even if the Input Data tab hasn't been opened
   
   output$yield_heatmap <- render_gt({
     req(input$heatmap_crop, yield_file_current())

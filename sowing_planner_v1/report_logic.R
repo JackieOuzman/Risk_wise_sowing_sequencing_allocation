@@ -70,7 +70,7 @@ build_sowing_report <- function(result) {
     plot_data$week_index <- as.numeric(round((plot_data$date - axis_start) / step_days)) + 1   # NEW
     plot_data$y_pos <- -plot_data$week_index * spacing_unit
     
-    date_seq <- seq(axis_start, axis_end, by = step_days)                                      # NEW
+    date_seq <- seq(axis_start, max(result$window_date), by = step_days)   # NEW: stop at the last window (no empty "17 Jun" row)
     week_idx <- 1:length(date_seq)
     y_breaks <- -week_idx * spacing_unit
     y_labels <- format(date_seq, "%d %b")
@@ -176,11 +176,12 @@ build_sowing_report <- function(result) {
       filter(sown > 0) %>%
       arrange(date)
     
-    capacity_ha <- header_info$daily_capacity_ha * step_days                                   # NEW
+    days_lookup <- setNames(result$window_days, as.character(result$window_date))   # NEW
+    capacity_ha <- header_info$daily_capacity_ha * days_lookup[as.character(weekly_sown$date)]   # NEW
     
     cap_df <- data.frame(
       Date = format(weekly_sown$date, "%d %b"),
-      `Sown / Capacity` = paste0(weekly_sown$sown, "ha / ", capacity_ha, "ha")
+      `Sown / Capacity` = paste0(round(weekly_sown$sown), "ha / ", capacity_ha, "ha")   # NEW: round to whole ha
     )
     names(cap_df) <- c("", "")
     
