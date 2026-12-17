@@ -16,8 +16,8 @@
 library(tidyverse)
 library(readxl)
 
-bundle_dir <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v2Dec"
-yield_file <- "A:/work/RiskWise/early_sowing/Tool/sowing_planner_v2_2026-12-03/EP_yld_long_format_weekly.xlsx"
+bundle_dir <- "A:/work/RiskWise/early_sowing/Tool/Jackie_working/For EP_ws_model_runs_etc_v17Dec"   # NEW
+yield_file <- "A:/work/RiskWise/early_sowing/Tool/sowing_planner_v1/EP_yld_long_format_weekly.xlsx"   # NEW
 
 unzip_dir <- file.path(bundle_dir, "unzipped")
 out_dir   <- file.path(bundle_dir, "charts_v2")
@@ -26,9 +26,9 @@ dir.create(out_dir,   showWarnings = FALSE)
 
 deciles    <- c("D1-3", "D4-6", "D7-9")
 zones      <- c("Green", "Amber", "Red")
-week_dates <- tibble(week = 1:17,
-                     date = as.Date("2026-03-01") + 7 * (0:16),
-                     date_label = format(as.Date("2026-03-01") + 7 * (0:16), "%d %b"))
+week_dates <- tibble(week = 1:11,                                                       # NEW
+                     date = as.Date("2026-04-01") + 7 * (0:10),                         # NEW
+                     date_label = format(as.Date("2026-04-01") + 7 * (0:10), "%d %b"))  # NEW
 
 # ===============================================================================
 # SECTION 2 - HELPER FUNCTIONS
@@ -122,7 +122,7 @@ plan_gantt <- function(items, decile = "D4-6", crops, file, width = 13, height =
               size = text_size, fontface = "bold", color = "white") +
     facet_wrap(~ scenario, ncol = 1) +
     scale_x_continuous(breaks = week_dates$week, labels = week_dates$date_label,
-                       limits = c(1, 18), expand = c(0, 0)) +
+                       limits = c(1, 12), expand = c(0, 0)) +   # NEW: 11 weeks
     scale_y_continuous(breaks = seq_along(crops), labels = crops,
                        limits = c(0.5, length(crops) + 0.5)) +
     scale_fill_manual(values = c(Green = "#639922", Amber = "#FFC107", Red = "#A32D2D")) +
@@ -143,28 +143,13 @@ plan_gantt <- function(items, decile = "D4-6", crops, file, width = 13, height =
 # SECTION 3 - SCENARIO MANIFEST (one row per scenario, GM zip + yield zip)
 # ===============================================================================
 manifest <- tribble(
-  ~group,        ~scenario_label,                         ~zip_gm,                     ~zip_yld,
-  "capacity",    "50 ha/day \u2014 backup disc seeder",   "sc2_low_sowing_cap_GM.zip", "sc2_low_sowing_cap_yld.zip",
-  "capacity",    "150 ha/day \u2014 current air seeder",  "baseline_GM.zip",           "baseline_yld.zip",
-  "capacity",    "250 ha/day \u2014 wider bar or longer day", "sc2_high_sowing_cap_GM.zip", "sc2_high_sowing_cap_yld.zip",
-
-  "crop_mix",    "Baseline (Canola)",                     "baseline_GM.zip",           "baseline_yld.zip",
-  "crop_mix",    "Swap (Lentils)",                        "sc3_Lentil1200_GM.zip",     "sc3_Lentil1200_yld.zip",
-
-  "timing",      "Early (1 Mar)",                         "baseline_GM.zip",           "baseline_yld.zip",
-  "timing",      "Mid (12 Apr)",                          "sc4_mid_start_12Apr_GM.zip", "sc4_mid_start_12Apr_Yld.zip",   # NEW
-  "timing",      "Late (31 May)",                         "sc4b_late_start_GM.zip",    "sc4b_late_start_yld.zip",
-
-  "mowhawk",     "No Mowhawk",                            "sc1b_ExW_L_GM.zip",         "sc1b_ExW_L_YLD.zip",
-  "mowhawk",     "+ Mowhawk",                             "Sc5b_Early_Wheat_GM.zip",   "Sc5b_Early_Wheat_Yld.zip",
-
-  "redzone",     "No exclusion",                          "baseline_GM.zip",           "baseline_yld.zip",
-  "redzone",     "Wheat + Lentils excluded from Red",     "sc1b_ExW_L_GM.zip",         "sc1b_ExW_L_YLD.zip",
-
-  "sowing_rule", "Fixed 15 mm",                           "baseline_GM.zip",           "baseline_yld.zip",
-  "sowing_rule", "Heavy soil",                            "sc6_heavy_GM.zip",          "sc6_heavy_yld.zip",
-  "sowing_rule", "Medium soil",                           "sc6_med_GM.zip",            "sc6_med_yld.zip",
-  "sowing_rule", "Light soil",                            "sc6_light_GM.zip",          "sc6_light_yld.zip"
+  ~group,    ~scenario_label,     ~zip_gm,                  ~zip_yld,
+  "timing",  "Early (1 Apr)",     "baseline_dec17_GM.zip",  "baseline_dec17_Yld.zip",   # NEW
+  "timing",  "Mid (29 Apr)",      "Mid_dec17_GM.zip",       "Mid_dec17_Yld.zip",        # NEW
+  "timing",  "Late (20 May)",     "Late_dec17_GM.zip",      "Late_dec17_Yld.zip",       # NEW
+  
+  "mowhawk", "No Mowhawk",        "baseline_dec17_GM.zip",  "baseline_dec17_Yld.zip",   # NEW
+  "mowhawk", "+ Mowhawk",         "Mowhawk_dec17_GM.zip",   "Mowhawk_dec17_Yld.zip"     # NEW
 ) %>%
   mutate(row_id = row_number())
 
@@ -208,20 +193,20 @@ group_data <- function(g) {
   d %>% mutate(scenario_label = factor(scenario_label, levels = unique(d$scenario_label[order(d$row_id)])))
 }
 
-# ===============================================================================
-# SECTION 5 - SOWING CAPACITY (slide 21)
-# ===============================================================================
-capacity_data <- group_data("capacity") %>%
-  mutate(capacity_ha_day = factor(parse_number(as.character(scenario_label)),
-                                  levels = c(50, 150, 250)))
-bar_chart(capacity_data, "gm", "plot_01_capacity.png", x_col = "capacity_ha_day",
-          legend = "bottom", xlab = "Sowing capacity (ha/day)")
+# # ===============================================================================
+# # SECTION 5 - SOWING CAPACITY (slide 21)
+# # ===============================================================================
+# capacity_data <- group_data("capacity") %>%
+#   mutate(capacity_ha_day = factor(parse_number(as.character(scenario_label)),
+#                                   levels = c(50, 150, 250)))
+# bar_chart(capacity_data, "gm", "plot_01_capacity.png", x_col = "capacity_ha_day",
+#           legend = "bottom", xlab = "Sowing capacity (ha/day)")
 
-# ===============================================================================
-# SECTION 6 - CROP MIX: CANOLA SWAPPED FOR LENTILS
-# ===============================================================================
-crop_mix_data <- group_data("crop_mix")
-bar_chart(crop_mix_data, "gm", "plot_02_crop_mix.png", show_x = TRUE)
+# # ===============================================================================
+# # SECTION 6 - CROP MIX: CANOLA SWAPPED FOR LENTILS
+# # ===============================================================================
+# crop_mix_data <- group_data("crop_mix")
+# bar_chart(crop_mix_data, "gm", "plot_02_crop_mix.png", show_x = TRUE)
 
 # ===============================================================================
 # SECTION 7 - TIMING: WHEN TO START (slides 23-26)
@@ -231,8 +216,8 @@ bar_chart(timing_data, "gm",    "plot_03a_timing_bar_GM.png",    legend = "botto
 bar_chart(timing_data, "yield", "plot_03a_timing_bar_yield.png", legend = "bottom", show_x = FALSE)
 
 # --- what drives it: the sowing plans, decile 4-6 ---------------------------------
-plan_gantt(tibble(zip_file = c("baseline_GM.zip", "sc4_mid_start_12Apr_GM.zip", "sc4b_late_start_GM.zip"),   # NEW
-                  label    = c("Early start (1 Mar)", "Mid start (12 Apr)", "Late start (31 May)")),         # NEW
+plan_gantt(tibble(zip_file = c("baseline_dec17_GM.zip", "Mid_dec17_GM.zip", "Late_dec17_GM.zip"),   # NEW
+                  label    = c("Early start (1 Apr)", "Mid start (29 Apr)", "Late start (20 May)")),  # NEW
            decile = "D4-6", crops = c("Lentils", "Canola", "Barley", "Wheat"),
            file = "table_timing_gantt_D46.png", height = 9)
 
@@ -268,40 +253,40 @@ print(p_gain)
 ggsave(file.path(out_dir, "plot_04_mowhawk_gain.png"), p_gain, width = 9, height = 5.5, dpi = 300, bg = "white")
 
 # --- why: the sowing plans, decile 4-6 --------------------------------------------
-plan_gantt(tibble(zip_file = c("sc1b_ExW_L_GM.zip", "Sc5b_Early_Wheat_GM.zip"),
+plan_gantt(tibble(zip_file = c("baseline_dec17_GM.zip", "Mowhawk_dec17_GM.zip"),   # NEW
                   label    = c("No Mowhawk", "+ Mowhawk")),
            decile = "D4-6", crops = c("Lentils", "Canola", "Barley", "Mowhawk", "Wheat"),
            file = "table_mowhawk_gantt_D46.png", height = 7)
 
-# ===============================================================================
-# SECTION 9 - RED-ZONE EXCLUSION (Wheat + Lentils not allowed in Red)
-# ===============================================================================
-redzone_data <- group_data("redzone")
-bar_chart(redzone_data, "gm", "plot_05_redzone_exclusion.png", legend = "bottom", show_x = FALSE)
+# # ===============================================================================
+# # SECTION 9 - RED-ZONE EXCLUSION (Wheat + Lentils not allowed in Red)
+# # ===============================================================================
+# redzone_data <- group_data("redzone")
+# bar_chart(redzone_data, "gm", "plot_05_redzone_exclusion.png", legend = "bottom", show_x = FALSE)
+# 
+# plan_gantt(tibble(zip_file = c("baseline_GM.zip", "sc1b_ExW_L_GM.zip"),
+#                   label    = c("No exclusion", "Wheat + Lentils excluded from Red")),
+#            decile = "D4-6", crops = c("Lentils", "Canola", "Barley", "Wheat"),
+#            file = "table_redzone_gantt_D46.png", height = 7)
 
-plan_gantt(tibble(zip_file = c("baseline_GM.zip", "sc1b_ExW_L_GM.zip"),
-                  label    = c("No exclusion", "Wheat + Lentils excluded from Red")),
-           decile = "D4-6", crops = c("Lentils", "Canola", "Barley", "Wheat"),
-           file = "table_redzone_gantt_D46.png", height = 7)
-
-# ===============================================================================
-# SECTION 10 - SOWING RULE (SOIL TYPE): same baseline farm, four germination rules
-# ===============================================================================
-rule_data <- group_data("sowing_rule")
-bar_chart(rule_data, "gm",    "plot_07_sowing_rule_GM.png",    legend = "bottom", show_x = FALSE)
-bar_chart(rule_data, "yield", "plot_07_sowing_rule_yield.png", legend = "bottom", show_x = FALSE)
-
-plan_gantt(tibble(zip_file = c("baseline_GM.zip", "sc6_heavy_GM.zip", "sc6_med_GM.zip", "sc6_light_GM.zip"),
-                  label    = c("Fixed 15 mm", "Heavy soil", "Medium soil", "Light soil")),
-           decile = "D4-6", crops = c("Lentils", "Canola", "Barley", "Wheat"),
-           file = "table_sowing_rule_gantt_D46.png", height = 11)
+# # ===============================================================================
+# # SECTION 10 - SOWING RULE (SOIL TYPE): same baseline farm, four germination rules
+# # ===============================================================================
+# rule_data <- group_data("sowing_rule")
+# bar_chart(rule_data, "gm",    "plot_07_sowing_rule_GM.png",    legend = "bottom", show_x = FALSE)
+# bar_chart(rule_data, "yield", "plot_07_sowing_rule_yield.png", legend = "bottom", show_x = FALSE)
+# 
+# plan_gantt(tibble(zip_file = c("baseline_GM.zip", "sc6_heavy_GM.zip", "sc6_med_GM.zip", "sc6_light_GM.zip"),
+#                   label    = c("Fixed 15 mm", "Heavy soil", "Medium soil", "Light soil")),
+#            decile = "D4-6", crops = c("Lentils", "Canola", "Barley", "Wheat"),
+#            file = "table_sowing_rule_gantt_D46.png", height = 11)
 
 # ===============================================================================
 # SECTION 11 - YIELD INPUTS: WHEAT vs MOWHAWK (slide 28)
 # ===============================================================================
-# The yield file holds all four sowing rules, so pick one (Fixed 15 mm).
+# The yield file holds all four sowing rules, so pick one (Light soil).   # NEW
 yield_long <- read_excel(yield_file, sheet = "Yield data long format") %>%
-  filter(sowing_rule == "Fixed 15 mm") %>%
+  filter(sowing_rule == "Light soil") %>%                                   # NEW
   mutate(sowing_date = as.Date(sowing_window))
 
 line_data <- yield_long %>%
@@ -309,7 +294,7 @@ line_data <- yield_long %>%
   mutate(crop = factor(crop, levels = c("Wheat", "Mowhawk")),
          frost_zone = factor(frost_zone, levels = zones),
          decile_band = factor(decile_band, levels = deciles))
-stopifnot(nrow(line_data) == 306)   # 2 crops x 3 deciles x 3 zones x 17 weeks
+stopifnot(nrow(line_data) == 198)   # NEW: 2 crops x 3 deciles x 3 zones x 11 weeks
 
 p_line <- ggplot(line_data, aes(x = sowing_date, y = yield_t_per_ha, color = crop)) +
   geom_line(linewidth = 1.2) +
@@ -354,8 +339,8 @@ hm <- hm %>%
 
 # cells used in the sowing plans (decile 1-3, 4-6, 7-9), from the saved plans
 selections <- map_dfr(deciles, function(d) {
-  bind_rows(read_plan("sc1b_ExW_L_GM.zip", d)       %>% mutate(scenario = "No Mowhawk"),
-            read_plan("Sc5b_Early_Wheat_GM.zip", d) %>% mutate(scenario = "+ Mowhawk")) %>%
+  bind_rows(read_plan("baseline_dec17_GM.zip", d)   %>% mutate(scenario = "No Mowhawk"),   # NEW
+            read_plan("Mowhawk_dec17_GM.zip", d)    %>% mutate(scenario = "+ Mowhawk")) %>%   # NEW
     mutate(decile_band = d)
 }) %>%
   filter(crop %in% c("Wheat", "Mowhawk")) %>%
@@ -393,8 +378,8 @@ ggsave(file.path(out_dir, "plot_wheat_comparison_heatmap_annotated.png"), p_heat
 # Prices and variable costs come from the run files (Average price scenario).
 if (requireNamespace("gt", quietly = TRUE)) {
   library(gt)
-  prices <- read_csv(find_file("baseline_GM.zip", "grain_prices\\.csv$"),    show_col_types = FALSE)
-  vcs    <- read_csv(find_file("baseline_GM.zip", "variable_costs\\.csv$"), show_col_types = FALSE)
+  prices <- read_csv(find_file("baseline_dec17_GM.zip", "grain_prices\\.csv$"),    show_col_types = FALSE)   # NEW
+  vcs    <- read_csv(find_file("baseline_dec17_GM.zip", "variable_costs\\.csv$"), show_col_types = FALSE)   # NEW
   price_vec <- setNames(prices$Average, prices$crop)
   vc_vec    <- setNames(vcs$`D4-6`,    vcs$crop)
 
@@ -420,7 +405,7 @@ if (requireNamespace("gt", quietly = TRUE)) {
   tbl <- wide %>%
     gt(rowname_col = "frost_zone", groupname_col = "crop") %>%
     fmt_currency(columns = all_of(as.character(week_order$week_label)), decimals = 0) %>%
-    tab_header(title = "Dry Sowing Decision \u2014 Gross Margin ($/ha)", subtitle = "Decile 4-6, fixed 15 mm rule") %>%
+    tab_header(title = "Dry Sowing Decision \u2014 Gross Margin ($/ha)", subtitle = "Decile 4-6, Light soil rule") %>%   # NEW
     tab_options(table.font.size = px(12), heading.title.font.size = px(22),
                 heading.subtitle.font.size = px(16), row_group.font.weight = "bold")
   for (i in seq_len(nrow(wide))) {
